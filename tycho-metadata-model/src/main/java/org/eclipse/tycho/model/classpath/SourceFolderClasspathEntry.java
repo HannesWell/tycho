@@ -30,6 +30,15 @@ public interface SourceFolderClasspathEntry extends ProjectClasspathEntry {
     File getOutputFolder();
 
     /**
+     * @return <code>true</code> if the source folder is marked with the JDT attribute
+     *         <code>ignore_optional_problems</code>, i.e. optional compile problems (warnings)
+     *         should be ignored for it
+     */
+    default boolean isIgnoreOptionalProblems() {
+        return Boolean.parseBoolean(getAttributes().get("ignore_optional_problems"));
+    }
+
+    /**
      * @return the Java release version if this entry is marked as a multi-release source folder, or
      *         an empty OptionalInt if not
      */

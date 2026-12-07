@@ -746,6 +746,7 @@ public abstract class AbstractOsgiCompilerMojo extends AbstractCompilerMojo impl
         configureJavaHome(compilerConfiguration);
         Collection<ProjectClasspathEntry> classpathEntries = getEclipsePluginProject().getClasspathEntries();
         configureBootclasspathAccessRules(compilerConfiguration, classpathEntries);
+        configureIgnoreOptionalProblems(compilerConfiguration, classpathEntries);
         configureCompilerLog(compilerConfiguration);
         for (ProjectClasspathEntry cpe : classpathEntries) {
             if (cpe instanceof JREClasspathEntry jreClasspathEntry) {
@@ -797,6 +798,18 @@ public abstract class AbstractOsgiCompilerMojo extends AbstractCompilerMojo impl
         }
         logPath = logPath + logFileName + "." + fileExtension;
         addCompilerCustomArgument(compilerConfiguration, "-log", logPath);
+    }
+
+    private void configureIgnoreOptionalProblems(CompilerConfiguration compilerConfiguration,
+            Collection<ProjectClasspathEntry> classpathEntries) {
+        String folders = classpathEntries.stream().filter(SourceFolderClasspathEntry.class::isInstance)
+                .map(SourceFolderClasspathEntry.class::cast).filter(SourceFolderClasspathEntry::isIgnoreOptionalProblems)
+                .map(entry -> entry.getSourcePath().getAbsolutePath()).distinct()
+                .collect(Collectors.joining(File.pathSeparator));
+        if (!folders.isEmpty()) {
+            // JDT only suppresses optional (warning) problems for the given source folders
+            addCompilerCustomArgument(compilerConfiguration, "-nowarn:[" + folders + "]", null);
+        }
     }
 
     private void configureBootclasspathAccessRules(CompilerConfiguration compilerConfiguration,
