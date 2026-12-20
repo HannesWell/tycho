@@ -21,10 +21,10 @@ import javax.inject.Named;
 import javax.inject.Singleton;
 
 import org.apache.maven.execution.MavenSession;
-import org.apache.maven.plugin.LegacySupport;
 import org.apache.maven.project.MavenProject;
 import org.codehaus.plexus.logging.Logger;
 import org.eclipse.tycho.core.shared.MavenLogger;
+import org.eclipse.tycho.helper.LegacyMavenSessionScope;
 
 /**
  * A logger that filters duplicate messages from the output, each message is only printed once
@@ -36,7 +36,7 @@ public class FilteringMavenLogger implements MavenLogger {
     static final String HINT = "filtering";
 
     @Inject
-    private LegacySupport legacySupport;
+    private LegacyMavenSessionScope sessionScope;
 
     @Inject
     private Logger logger;
@@ -51,10 +51,10 @@ public class FilteringMavenLogger implements MavenLogger {
     }
 
     private boolean mustLog(String message, Throwable cause, int type) {
-        if (legacySupport == null) {
+        if (sessionScope == null) {
             return true;
         }
-        MavenSession session = legacySupport.getSession();
+        MavenSession session = sessionScope.currentSession();
         if (session == null) {
             return true;
         }

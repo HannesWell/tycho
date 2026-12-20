@@ -19,7 +19,6 @@ import javax.inject.Inject;
 import javax.inject.Named;
 
 import org.apache.maven.execution.MavenSession;
-import org.apache.maven.plugin.LegacySupport;
 import org.apache.maven.settings.Profile;
 import org.apache.maven.settings.Settings;
 
@@ -27,7 +26,7 @@ import org.apache.maven.settings.Settings;
 public class DefaultMavenPropertyHelper implements MavenPropertyHelper {
 
     @Inject
-    LegacySupport legacySupport;
+    LegacyMavenSessionScope sessionScope;
 
     /**
      * Returns a global (user) property of the given key, the search order is
@@ -64,7 +63,7 @@ public class DefaultMavenPropertyHelper implements MavenPropertyHelper {
      * @return the value according to the described search order
      */
     public String getGlobalProperty(String key, String defaultValue) {
-        MavenSession mavenSession = legacySupport.getSession();
+        MavenSession mavenSession = sessionScope.currentSession();
         if (mavenSession != null) {
             // Check user properties first ...
             Properties userProperties = mavenSession.getUserProperties();

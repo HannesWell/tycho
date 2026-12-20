@@ -28,7 +28,6 @@ import javax.inject.Inject;
 
 import org.apache.maven.execution.MavenSession;
 import org.apache.maven.plugin.AbstractMojo;
-import org.apache.maven.plugin.LegacySupport;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugin.MojoFailureException;
 import org.apache.maven.plugin.logging.Log;
@@ -47,6 +46,7 @@ import org.eclipse.equinox.p2.repository.metadata.IMetadataRepository;
 import org.eclipse.tycho.DependencyArtifacts;
 import org.eclipse.tycho.TychoConstants;
 import org.eclipse.tycho.core.TychoProjectManager;
+import org.eclipse.tycho.helper.LegacyMavenSessionScope;
 import org.eclipse.tycho.p2maven.repository.P2RepositoryManager;
 
 /**
@@ -65,7 +65,7 @@ public class GenerateTargetMojo extends AbstractMojo {
     private MavenProject mavenProject;
 
     @Inject
-    private LegacySupport legacySupport;
+    private LegacyMavenSessionScope legacyMavenSessionScope;
 
     @Inject
     private P2RepositoryManager repositoryManager;
@@ -79,13 +79,9 @@ public class GenerateTargetMojo extends AbstractMojo {
         log.info("Scan reactor for dependencies...");
         List<MavenProject> projects = mavenSession.getProjects();
         List<IInstallableUnit> reactorDependencies = projects.stream().parallel().unordered().flatMap(project -> {
-            MavenSession old = legacySupport.getSession();
             MavenProject previousProject = mavenSession.getCurrentProject();
-            try {
+            try (var ignored = legacyMavenSessionScope.enter(mavenSession)) {
                 mavenSession.setCurrentProject(project);
-                if (old != mavenSession) {
-                    legacySupport.setSession(mavenSession);
-                }
                 return projectManager.getDependencyArtifacts(project).map(DependencyArtifacts::getNonReactorUnits)
                         .stream().flatMap(Collection::stream).filter(iu -> {
                             if (iu.getId().endsWith(".source")) {
@@ -97,9 +93,6 @@ public class GenerateTargetMojo extends AbstractMojo {
                             return true;
                         });
             } finally {
-                if (old != mavenSession) {
-                    legacySupport.setSession(old);
-                }
                 mavenSession.setCurrentProject(previousProject);
             }
         }).distinct().toList();

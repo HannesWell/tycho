@@ -26,7 +26,6 @@ import org.apache.maven.execution.MavenSession;
 import org.apache.maven.lifecycle.internal.MojoDescriptorCreator;
 import org.apache.maven.model.Plugin;
 import org.apache.maven.model.PluginExecution;
-import org.apache.maven.plugin.LegacySupport;
 import org.apache.maven.plugin.descriptor.MojoDescriptor;
 import org.apache.maven.plugin.descriptor.PluginDescriptor;
 import org.apache.maven.project.MavenProject;
@@ -41,7 +40,7 @@ public class DefaultProjectHelper implements ProjectHelper {
     private MojoDescriptorCreator mojoDescriptorCreator;
 
     @Inject
-    private LegacySupport legacySupport;
+    private LegacyMavenSessionScope sessionScope;
 
     private Map<String, Plugin> cliPlugins = new ConcurrentHashMap<String, Plugin>();
 
@@ -105,7 +104,7 @@ public class DefaultProjectHelper implements ProjectHelper {
     }
 
     public Xpp3Dom getPluginConfiguration(String pluginGroupId, String pluginArtifactId, String goal) {
-        MavenSession currentSession = legacySupport.getSession();
+        MavenSession currentSession = sessionScope.currentSession();
         if (currentSession == null) {
             return null;
         }
@@ -150,7 +149,7 @@ public class DefaultProjectHelper implements ProjectHelper {
     }
 
     public MavenProject getCurrentProject() {
-        MavenSession session = legacySupport.getSession();
+        MavenSession session = sessionScope.currentSession();
         if (session == null) {
             return null;
         }

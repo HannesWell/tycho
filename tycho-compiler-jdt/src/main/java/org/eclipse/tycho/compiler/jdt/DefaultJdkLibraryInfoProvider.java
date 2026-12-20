@@ -26,6 +26,7 @@ import java.util.regex.Pattern;
 
 import javax.inject.Inject;
 import javax.inject.Named;
+import javax.inject.Provider;
 import javax.inject.Singleton;
 
 import org.apache.commons.exec.CommandLine;
@@ -36,7 +37,6 @@ import org.apache.commons.exec.PumpStreamHandler;
 import org.apache.maven.artifact.Artifact;
 import org.apache.maven.execution.MavenSession;
 import org.apache.maven.model.Dependency;
-import org.apache.maven.plugin.LegacySupport;
 import org.codehaus.plexus.logging.Logger;
 import org.eclipse.aether.resolution.ArtifactResolutionException;
 import org.eclipse.tycho.compiler.jdt.copied.LibraryInfo;
@@ -55,7 +55,7 @@ public class DefaultJdkLibraryInfoProvider implements JdkLibraryInfoProvider {
             TychoVersion.getTychoVersion());
 
     @Inject
-    private LegacySupport legacySupport;
+    private Provider<MavenSession> mavenSessionProvider;
 
     @Inject
     private MavenDependenciesResolver dependenciesResolver;
@@ -203,7 +203,7 @@ public class DefaultJdkLibraryInfoProvider implements JdkLibraryInfoProvider {
             return libDetectorJar;
         }
 
-        MavenSession mavenSession = legacySupport.getSession();
+        MavenSession mavenSession = mavenSessionProvider.get();
         Dependency dependency = new Dependency();
         dependency.setGroupId("org.eclipse.tycho");
         dependency.setArtifactId("tycho-lib-detector");

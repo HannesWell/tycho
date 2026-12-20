@@ -33,7 +33,6 @@ import org.apache.maven.artifact.handler.ArtifactHandler;
 import org.apache.maven.artifact.handler.manager.ArtifactHandlerManager;
 import org.apache.maven.execution.MavenExecutionRequest;
 import org.apache.maven.execution.MavenSession;
-import org.apache.maven.plugin.LegacySupport;
 import org.apache.maven.project.MavenProject;
 import org.eclipse.tycho.MavenRepositoryLocation;
 import org.eclipse.tycho.ReactorProject;
@@ -41,6 +40,7 @@ import org.eclipse.tycho.TychoConstants;
 import org.eclipse.tycho.core.osgitools.DefaultReactorProject;
 import org.eclipse.tycho.core.shared.MavenContext;
 import org.eclipse.tycho.core.shared.MavenLogger;
+import org.eclipse.tycho.helper.LegacyMavenSessionScope;
 import org.eclipse.tycho.p2maven.repository.P2ArtifactRepositoryLayout;
 
 @Named
@@ -50,7 +50,7 @@ public class DefaultMavenContext implements MavenContext {
     @Inject
     ArtifactHandlerManager artifactHandlerManager;
     @Inject
-    LegacySupport legacySupport;
+    LegacyMavenSessionScope sessionScope;
 
     @Inject
     @Named(FilteringMavenLogger.HINT)
@@ -155,11 +155,11 @@ public class DefaultMavenContext implements MavenContext {
     }
 
     private Optional<MavenSession> getSession() {
-        if (legacySupport == null) {
+        if (sessionScope == null) {
             mavenLogger.warn("Legacy support not available");
             return Optional.empty();
         }
-        MavenSession session = legacySupport.getSession();
+        MavenSession session = sessionScope.currentSession();
         if (session == null) {
             if (mavenLogger.isDebugEnabled()) {
                 Thread.dumpStack();

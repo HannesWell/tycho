@@ -10,6 +10,7 @@
 package org.eclipse.tycho.extras.pde;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -33,10 +34,51 @@ import org.apache.maven.plugin.internal.DefaultLegacySupport;
 import org.apache.maven.project.MavenProject;
 import org.eclipse.aether.RepositorySystemSession;
 import org.eclipse.tycho.core.TychoProjectManager;
+import org.eclipse.tycho.helper.LegacyMavenSessionScope;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class GenerateTargetMojoTest {
+
+    @Test
+    void legacyScopeRestoresPreviousSession() {
+        DefaultLegacySupport legacySupport = new DefaultLegacySupport();
+        LegacyMavenSessionScope scope = new LegacyMavenSessionScope(legacySupport);
+        MavenSession session = mock(MavenSession.class);
+        MavenSession nested = mock(MavenSession.class);
+
+        assertNull(legacySupport.getSession());
+        assertNull(scope.currentSession());
+        try (var ignored = scope.enter(session)) {
+            assertSame(session, legacySupport.getSession());
+            assertSame(session, scope.currentSession());
+            try (var ignoredNested = scope.enter(nested)) {
+                assertSame(nested, legacySupport.getSession());
+            }
+            assertSame(session, legacySupport.getSession());
+        }
+        assertNull(legacySupport.getSession());
+        assertNull(scope.currentSession());
+    }
+
+    @Test
+    void enteringSameSessionPreservesInheritedContext() throws Exception {
+        DefaultLegacySupport legacySupport = new DefaultLegacySupport();
+        LegacyMavenSessionScope scope = new LegacyMavenSessionScope(legacySupport);
+        MavenSession session = mock(MavenSession.class);
+        legacySupport.setSession(session);
+        try {
+            FutureTask<MavenSession> task = new FutureTask<>(legacySupport::getSession);
+            Thread child = new Thread(task);
+            try (var ignored = scope.enter(session)) {
+                assertSame(session, scope.currentSession());
+            }
+            child.start();
+            assertSame(session, task.get(30, TimeUnit.SECONDS));
+        } finally {
+            legacySupport.setSession(null);
+        }
+    }
 
     @Test
     @SuppressWarnings("deprecation")
@@ -60,7 +102,7 @@ class GenerateTargetMojoTest {
         });
         GenerateTargetMojo mojo = new GenerateTargetMojo();
         setField(mojo, "projectManager", projectManager);
-        setField(mojo, "legacySupport", legacySupport);
+        setField(mojo, "legacyMavenSessionScope", new LegacyMavenSessionScope(legacySupport));
         setField(mojo, "mavenSession", session);
         setField(mojo, "mavenProject", first);
         Path targetFile = tempDir.resolve("generated.target");
