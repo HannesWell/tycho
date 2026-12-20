@@ -54,7 +54,6 @@ import org.osgi.framework.Filter;
 public abstract class AbstractTychoProject implements TychoProject {
 
     private static final String CTX_OSGI_BUNDLE_BASENAME = TychoConstants.CTX_BASENAME + "/tychoProject";
-    private static final String CTX_MAVEN_SESSION = CTX_OSGI_BUNDLE_BASENAME + "/mavenSession";
     private static final String CTX_MAVEN_PROJECT = CTX_OSGI_BUNDLE_BASENAME + "/mavenProject";
     private static final String CTX_INITIAL_MAVEN_DEPENDENCIES = CTX_OSGI_BUNDLE_BASENAME + "/initialDependencies";
 
@@ -126,8 +125,7 @@ public abstract class AbstractTychoProject implements TychoProject {
     }
 
     public void setupProject(MavenSession session, MavenProject project) {
-        ReactorProject reactorProject = DefaultReactorProject.adapt(project);
-        reactorProject.setContextValue(CTX_MAVEN_SESSION, session);
+        ReactorProject reactorProject = DefaultReactorProject.adapt(project, session);
         reactorProject.setContextValue(CTX_MAVEN_PROJECT, project);
         reactorProject.setContextValue(CTX_INITIAL_MAVEN_DEPENDENCIES,
                 List.copyOf(collectInitial(project, new HashMap<>()).values()));
@@ -279,13 +277,10 @@ public abstract class AbstractTychoProject implements TychoProject {
     }
 
     protected MavenSession getMavenSession(ReactorProject reactorProject) {
-        MavenSession mavenSession = (MavenSession) reactorProject.getContextValue(CTX_MAVEN_SESSION);
-        if (mavenSession == null) {
-            mavenSession = reactorProject.adapt(MavenSession.class);
-        }
+        MavenSession mavenSession = reactorProject.adapt(MavenSession.class);
         if (mavenSession == null) {
             return Objects.requireNonNull(mavenSessionProvider.get(),
-                    "Project not setup correctly, neither context nor adaption works here!");
+                    "No Maven session available for " + reactorProject);
         }
         return mavenSession;
     }

@@ -58,11 +58,11 @@ public class MojoExecutionHelper implements MojoExecutionListener {
     }
 
     public static Optional<MojoExecution> getExecution() {
-        MojoExecutionEvent executionEvent = EVENT.get();
-        if (executionEvent == null) {
-            return Optional.empty();
-        }
-        return Optional.ofNullable(executionEvent.getExecution());
+        return Optional.ofNullable(getExecutionEvent()).map(MojoExecutionEvent::getExecution);
+    }
+
+    static MojoExecutionEvent getExecutionEvent() {
+        return EVENT.get();
     }
 
     private void printMemory(String state, boolean gc, MojoExecutionEvent evt) {

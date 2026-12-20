@@ -44,11 +44,8 @@ import org.eclipse.tycho.helper.LegacyMavenSessionScope;
 public class TychoWorkspaceReader implements MavenWorkspaceReader {
     private final WorkspaceRepository repository;
 
-    @Inject
-    private LegacyMavenSessionScope sessionScope;
-
-    @Inject
-    private Provider<MavenSession> mavenSessionProvider;
+    private final LegacyMavenSessionScope sessionScope;
+    private final Provider<MavenSession> mavenSessionProvider;
 
     @Inject
     private Logger logger;
@@ -56,7 +53,10 @@ public class TychoWorkspaceReader implements MavenWorkspaceReader {
     @Inject
     private ModelWriter modelWriter;
 
-    public TychoWorkspaceReader() {
+    @Inject
+    public TychoWorkspaceReader(LegacyMavenSessionScope sessionScope, Provider<MavenSession> mavenSessionProvider) {
+        this.sessionScope = sessionScope;
+        this.mavenSessionProvider = mavenSessionProvider;
         repository = new WorkspaceRepository("tycho", null);
     }
 
@@ -114,7 +114,7 @@ public class TychoWorkspaceReader implements MavenWorkspaceReader {
 
     private File findPomArtifact(final Artifact artifact) {
         logger.debug("Find the POM file for " + artifact);
-        final File pomFile = getFileForArtifact(artifact);
+        final File pomFile = getFileForArtifact(artifact, sessionScope.currentSession());
 
         if (pomFile.isFile()) {
             return pomFile;
@@ -133,17 +133,16 @@ public class TychoWorkspaceReader implements MavenWorkspaceReader {
     }
 
     private File findP2Artifact(final Artifact artifact) {
+        final MavenSession session = sessionScope.currentSession();
         // Attempt a fast lookup first
-        final File cachedFile = getFileForArtifact(artifact);
+        final File cachedFile = getFileForArtifact(artifact, session);
 
         if (cachedFile.isFile()) {
             return cachedFile;
         }
 
-        final MavenSession session = sessionScope.currentSession();
-
-        if (session != null) {
-            final MavenProject currentProject = session.getCurrentProject();
+        final MavenProject currentProject = session == null ? null : session.getCurrentProject();
+        if (currentProject != null) {
             final ReactorProject reactorProject = DefaultReactorProject.adapt(currentProject);
             final DependencyArtifacts dependencyMetadata = (DependencyArtifacts) reactorProject
                     .getContextValue(TychoConstants.CTX_DEPENDENCY_ARTIFACTS);
@@ -178,8 +177,7 @@ public class TychoWorkspaceReader implements MavenWorkspaceReader {
         return null;
     }
 
-    private File getFileForArtifact(final Artifact artifact) {
-        MavenSession session = sessionScope.currentSession();
+    private File getFileForArtifact(final Artifact artifact, MavenSession session) {
         if (session == null) {
             session = mavenSessionProvider.get();
         }

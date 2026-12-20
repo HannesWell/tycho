@@ -44,6 +44,6 @@ public interface DependencyResolver {
             TargetPlatform targetPlatform, DependencyResolverConfiguration resolverConfiguration,
             Collection<TargetEnvironment> environments);
 
-    public void injectDependenciesIntoMavenModel(MavenProject project, TychoProject projectType,
+    public void injectDependenciesIntoMavenModel(MavenSession session, MavenProject project,
             DependencyArtifacts resolvedDependencies, DependencyArtifacts testDepedencyArtifacts, Logger logger);
 }

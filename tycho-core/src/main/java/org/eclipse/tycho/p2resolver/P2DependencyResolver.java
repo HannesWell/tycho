@@ -36,7 +36,6 @@ import java.util.function.Supplier;
 
 import javax.inject.Inject;
 import javax.inject.Named;
-import javax.inject.Provider;
 
 import org.apache.maven.artifact.repository.ArtifactRepository;
 import org.apache.maven.execution.MavenSession;
@@ -70,7 +69,6 @@ import org.eclipse.tycho.core.DependencyResolverConfiguration;
 import org.eclipse.tycho.core.TargetPlatformConfiguration;
 import org.eclipse.tycho.core.TargetPlatformConfiguration.InjectP2MavenMetadataHandling;
 import org.eclipse.tycho.core.TargetPlatformConfiguration.LocalArtifactHandling;
-import org.eclipse.tycho.core.TychoProject;
 import org.eclipse.tycho.core.TychoProjectManager;
 import org.eclipse.tycho.core.maven.MavenDependenciesResolver;
 import org.eclipse.tycho.core.maven.MavenDependencyInjector;
@@ -115,9 +113,6 @@ public class P2DependencyResolver implements DependencyResolver {
 
     @Inject
     private PluginRealmHelper pluginRealmHelper;
-
-    @Inject
-    private Provider<MavenSession> mavenSessionProvider;
 
     @Inject
     private P2ResolverFactory resolverFactory;
@@ -416,14 +411,14 @@ public class P2DependencyResolver implements DependencyResolver {
     }
 
     @Override
-    public void injectDependenciesIntoMavenModel(MavenProject project, TychoProject projectType,
+    public void injectDependenciesIntoMavenModel(MavenSession session, MavenProject project,
             DependencyArtifacts dependencyArtifacts, DependencyArtifacts testDependencyArtifacts, Logger logger) {
         Function<ArtifactDescriptor, MavenDependencyDescriptor> descriptorMapping;
         TargetPlatformConfiguration configuration = projectManager.getTargetPlatformConfiguration(project);
         if (configuration.getP2MetadataHandling() == InjectP2MavenMetadataHandling.inject) {
             descriptorMapping = resolverFactory::resolveDependencyDescriptor;
         } else if (configuration.getP2MetadataHandling() == InjectP2MavenMetadataHandling.validate) {
-            descriptorMapping = descriptor -> resolveDescriptorWithValidation(project, logger, descriptor);
+            descriptorMapping = descriptor -> resolveDescriptorWithValidation(session, project, logger, descriptor);
         } else {
             descriptorMapping = null;
         }
@@ -432,12 +427,12 @@ public class P2DependencyResolver implements DependencyResolver {
                 buildPropertiesParser, configuration);
     }
 
-    private MavenDependencyDescriptor resolveDescriptorWithValidation(MavenProject project, Logger logger,
-            ArtifactDescriptor descriptor) {
+    private MavenDependencyDescriptor resolveDescriptorWithValidation(MavenSession session, MavenProject project,
+            Logger logger, ArtifactDescriptor descriptor) {
         MavenDependencyDescriptor result = resolverFactory.resolveDependencyDescriptor(descriptor);
         if (MavenDependencyInjector.isValidMavenDescriptor(result)) {
             try {
-                dependenciesResolver.resolveArtifact(project, mavenSessionProvider.get(), result.getGroupId(),
+                dependenciesResolver.resolveArtifact(project, session, result.getGroupId(),
                         result.getArtifactId(), result.getVersion());
             } catch (ArtifactResolutionException e) {
                 logger.warn("Mapping P2 > Maven Coordinates failed: " + e.getMessage());

@@ -16,7 +16,9 @@ import org.apache.maven.execution.MavenSession;
 import org.apache.maven.plugin.LegacySupport;
 
 /**
- * Bridges optional thread context and the session required by Maven's legacy consumers.
+ * Compatibility boundary for callbacks that may run without Maven thread context and for workers
+ * that call Maven components which still read that context. Prefer an explicit session or a
+ * session-scoped provider when the caller is already part of a Maven build.
  */
 @Named
 @Singleton
@@ -29,10 +31,18 @@ public class LegacyMavenSessionScope {
         this.legacySupport = legacySupport;
     }
 
+    /**
+     * Returns the session on the calling thread, or {@code null} if none is installed.
+     * Unlike an injected session provider, this also observes temporary legacy overrides.
+     */
     public MavenSession currentSession() {
         return legacySupport.getSession();
     }
 
+    /**
+     * Exposes a session to Maven's legacy consumers until the scope is closed on the same thread.
+     * Replacing a different session can invalidate copies of its context inherited by other threads.
+     */
     public Scope enter(MavenSession session) {
         MavenSession previous = legacySupport.getSession();
         boolean changed = previous != session;

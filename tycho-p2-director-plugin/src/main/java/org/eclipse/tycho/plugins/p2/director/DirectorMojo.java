@@ -24,7 +24,6 @@ import java.util.stream.Stream;
 import javax.inject.Inject;
 
 import org.apache.maven.artifact.Artifact;
-import org.apache.maven.execution.MavenSession;
 import org.apache.maven.plugin.AbstractMojo;
 import org.apache.maven.plugin.MojoExecution;
 import org.apache.maven.plugin.MojoExecutionException;
@@ -93,8 +92,8 @@ public class DirectorMojo extends AbstractMojo {
     @Inject
     private IProvisioningAgentProvider agentProvider;
 
-    @Parameter(defaultValue = "${session}", readonly = true)
-    private MavenSession session;
+    @Parameter(defaultValue = "${project}", readonly = true)
+    private MavenProject project;
 
     @Parameter(defaultValue = "${mojoExecution}", readonly = true)
     private MojoExecution execution;
@@ -491,28 +490,20 @@ public class DirectorMojo extends AbstractMojo {
     }
 
     private File getProjectRepository() {
-        if (includeProjectRepository) {
-            if (session != null) {
-                MavenProject currentProject = session.getCurrentProject();
-                if (currentProject != null) {
-
-                    File[] files = Stream
-                            .concat(Stream.of(currentProject.getArtifact()),
-                                    Stream.concat(currentProject.getAttachedArtifacts().stream(),
-                                            currentProject.getArtifacts().stream()))
-                            .filter(Objects::nonNull).distinct().map(Artifact::getFile).filter(Objects::nonNull)
-                            .filter(File::isFile).toArray(File[]::new);
-                    if (files.length > 0) {
-                        try {
-                            File projectRepository = new File(currentProject.getBuild().getDirectory(),
-                                    execution.getExecutionId() + "-repo");
-                            BundlePublisher.createBundleRepository(projectRepository, execution.getExecutionId(), files,
-                                    null);
-                            return projectRepository;
-                        } catch (ProvisionException e) {
-                            getLog().warn("Can't create the project repository!", e);
-                        }
-                    }
+        if (includeProjectRepository && project != null) {
+            File[] files = Stream
+                    .concat(Stream.of(project.getArtifact()), Stream.concat(project.getAttachedArtifacts().stream(),
+                            project.getArtifacts().stream()))
+                    .filter(Objects::nonNull).distinct().map(Artifact::getFile).filter(Objects::nonNull)
+                    .filter(File::isFile).toArray(File[]::new);
+            if (files.length > 0) {
+                try {
+                    File projectRepository = new File(project.getBuild().getDirectory(),
+                            execution.getExecutionId() + "-repo");
+                    BundlePublisher.createBundleRepository(projectRepository, execution.getExecutionId(), files, null);
+                    return projectRepository;
+                } catch (ProvisionException e) {
+                    getLog().warn("Can't create the project repository!", e);
                 }
             }
         }

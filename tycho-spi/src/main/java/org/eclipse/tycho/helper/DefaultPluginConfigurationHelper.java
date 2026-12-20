@@ -26,6 +26,7 @@ import javax.inject.Inject;
 import javax.inject.Named;
 
 import org.apache.maven.execution.MavenSession;
+import org.apache.maven.execution.MojoExecutionEvent;
 import org.apache.maven.plugin.Mojo;
 import org.apache.maven.plugin.MojoExecution;
 import org.apache.maven.plugin.PluginParameterExpressionEvaluator;
@@ -53,13 +54,12 @@ public class DefaultPluginConfigurationHelper implements PluginConfigurationHelp
     private Map<URL, PluginDescriptor> descriptorCache = new ConcurrentHashMap<>();
 
     public Configuration getConfiguration() {
-        MojoExecution execution = MojoExecutionHelper.getExecution().orElse(null);
-        TypeAwareExpressionEvaluator evaluator = getEvaluator(sessionScope.currentSession(), execution);
+        MojoExecutionEvent event = MojoExecutionHelper.getExecutionEvent();
+        MojoExecution execution = event == null ? null : event.getExecution();
         if (execution == null) {
-            return new Configuration(null, evaluator);
+            return new Configuration(null, null);
         }
-        Xpp3Dom configuration = execution.getConfiguration();
-        return new Configuration(configuration, evaluator);
+        return new Configuration(execution.getConfiguration(), getEvaluator(event.getSession(), execution));
     }
 
     private TypeAwareExpressionEvaluator getEvaluator(MavenSession mavenSession, MojoExecution execution) {
@@ -75,19 +75,23 @@ public class DefaultPluginConfigurationHelper implements PluginConfigurationHelp
 
     public Configuration getConfiguration(String pluginGroupId, String pluginArtifactId, String goal,
             MavenProject project, MavenSession mavenSession) {
-        return new Configuration(
-                projectHelper.getPluginConfiguration(pluginGroupId, pluginArtifactId, goal, project, mavenSession),
-                getEvaluator(mavenSession, null));
+        Xpp3Dom configuration = projectHelper.getPluginConfiguration(pluginGroupId, pluginArtifactId, goal, project,
+                mavenSession);
+        MavenProject previous = mavenSession.getCurrentProject();
+        try {
+            // Maven's evaluator captures the current project when constructed.
+            mavenSession.setCurrentProject(project);
+            return new Configuration(configuration, getEvaluator(mavenSession, null));
+        } finally {
+            mavenSession.setCurrentProject(previous);
+        }
     }
 
     public <M extends Mojo> Configuration getConfiguration(Class<M> mojo) {
         MavenSession currentSession = sessionScope.currentSession();
-        if (currentSession == null) {
-            return getConfiguration((Xpp3Dom) null);
-        }
-        MavenProject currentProject = currentSession.getCurrentProject();
+        MavenProject currentProject = currentSession == null ? null : currentSession.getCurrentProject();
         if (currentProject == null) {
-            return getConfiguration((Xpp3Dom) null);
+            return new Configuration(null, null);
         }
         return getConfiguration(mojo, currentProject, currentSession);
     }
@@ -111,10 +115,8 @@ public class DefaultPluginConfigurationHelper implements PluginConfigurationHelp
         }
         for (MojoDescriptor mojoDescriptor : pluginDescriptor.getMojos()) {
             if (mojo.getName().equals(mojoDescriptor.getImplementation())) {
-                Xpp3Dom configuration = projectHelper.getPluginConfiguration(pluginDescriptor.getGroupId(),
-                        pluginDescriptor.getArtifactId(), mojoDescriptor.getGoal(), project, mavenSession);
-                return getConfiguration(configuration);
-
+                return getConfiguration(pluginDescriptor.getGroupId(), pluginDescriptor.getArtifactId(),
+                        mojoDescriptor.getGoal(), project, mavenSession);
             }
         }
         throw new IllegalArgumentException("can't find mojo " + mojo.getName()

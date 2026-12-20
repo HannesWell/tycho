@@ -101,7 +101,7 @@ public class DefaultTychoResolver implements TychoResolver {
             TychoProject project = tychoProject.get();
             DependencyArtifacts dependencyArtifacts = project.getDependencyArtifacts(reactorProject);
             DependencyArtifacts testDependencyArtifacts = project.getTestDependencyArtifacts(reactorProject);
-            dependencyResolver.injectDependenciesIntoMavenModel(mavenProject, project, dependencyArtifacts,
+            dependencyResolver.injectDependenciesIntoMavenModel(mavenSession, mavenProject, dependencyArtifacts,
                     testDependencyArtifacts, logger);
             if (logger.isDebugEnabled() && DebugUtils.isDebugEnabled(mavenSession, mavenProject)) {
                 StringBuilder sb = new StringBuilder();

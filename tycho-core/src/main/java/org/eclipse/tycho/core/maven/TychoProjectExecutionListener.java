@@ -106,6 +106,7 @@ public class TychoProjectExecutionListener implements ProjectExecutionListener {
             return;
         }
         MavenSession mavenSession = event.getSession();
+        // Maven can clear legacy context inherited by sibling workers when running a mojo.
         try (var ignored = legacyMavenSessionScope.enter(mavenSession)) {
             //FIXME should return tycho project!
             try {
