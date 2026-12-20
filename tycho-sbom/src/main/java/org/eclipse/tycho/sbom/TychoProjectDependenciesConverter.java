@@ -25,10 +25,10 @@ import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.Priority;
 import javax.inject.Inject;
 import javax.inject.Named;
+import javax.inject.Provider;
 import javax.inject.Singleton;
 
 import org.apache.maven.execution.MavenSession;
-import org.apache.maven.plugin.LegacySupport;
 import org.apache.maven.project.MavenProject;
 import org.cyclonedx.maven.DefaultProjectDependenciesConverter;
 import org.cyclonedx.model.Component;
@@ -52,7 +52,7 @@ public class TychoProjectDependenciesConverter extends DefaultProjectDependencie
 	private static final Logger LOG = LoggerFactory.getLogger(TychoProjectDependenciesConverter.class);
 
 	@Inject
-	private LegacySupport legacySupport;
+	private Provider<MavenSession> mavenSessionProvider;
 
 	@Inject
 	private TychoModelConverter modelConverter;
@@ -65,7 +65,7 @@ public class TychoProjectDependenciesConverter extends DefaultProjectDependencie
 	@Override
 	public void cleanupBomDependencies(Metadata metadata, Map<String, Component> components,
 			Map<String, Dependency> dependencies) {
-		final MavenSession mavenSession = legacySupport.getSession();
+		final MavenSession mavenSession = mavenSessionProvider.get();
 		final MavenProject currentProject = mavenSession.getCurrentProject();
 		//
 		try {
@@ -121,7 +121,7 @@ public class TychoProjectDependenciesConverter extends DefaultProjectDependencie
 	 */
 	private List<String> getBomRepresentation(IInstallableUnit iu) {
 		return bomRepresentations.computeIfAbsent(iu, _ -> {
-			final MavenSession mavenSession = legacySupport.getSession();
+			final MavenSession mavenSession = mavenSessionProvider.get();
 			final List<MavenProject> reactorProjects = mavenSession.getAllProjects();
 			// (I) IU describes local reactor project
 			for (MavenProject project : reactorProjects) {

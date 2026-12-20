@@ -80,10 +80,12 @@ public class GenerateTargetMojo extends AbstractMojo {
         List<MavenProject> projects = mavenSession.getProjects();
         List<IInstallableUnit> reactorDependencies = projects.stream().parallel().unordered().flatMap(project -> {
             MavenSession old = legacySupport.getSession();
-            MavenSession clone = mavenSession.clone();
+            MavenProject previousProject = mavenSession.getCurrentProject();
             try {
-                clone.setCurrentProject(project);
-                legacySupport.setSession(clone);
+                mavenSession.setCurrentProject(project);
+                if (old != mavenSession) {
+                    legacySupport.setSession(mavenSession);
+                }
                 return projectManager.getDependencyArtifacts(project).map(DependencyArtifacts::getNonReactorUnits)
                         .stream().flatMap(Collection::stream).filter(iu -> {
                             if (iu.getId().endsWith(".source")) {
@@ -95,8 +97,10 @@ public class GenerateTargetMojo extends AbstractMojo {
                             return true;
                         });
             } finally {
-                legacySupport.setSession(old);
-                clone.setCurrentProject(null);
+                if (old != mavenSession) {
+                    legacySupport.setSession(old);
+                }
+                mavenSession.setCurrentProject(previousProject);
             }
         }).distinct().toList();
         List<String> repoList = projects.stream().flatMap(project -> {

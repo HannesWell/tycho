@@ -23,11 +23,11 @@ import java.util.function.Supplier;
 import javax.annotation.Priority;
 import javax.inject.Inject;
 import javax.inject.Named;
+import javax.inject.Provider;
 import javax.inject.Singleton;
 
 import org.apache.maven.RepositoryUtils;
 import org.apache.maven.execution.MavenSession;
-import org.apache.maven.plugin.LegacySupport;
 import org.apache.maven.project.MavenProject;
 import org.cyclonedx.maven.DefaultModelConverter;
 import org.eclipse.aether.artifact.Artifact;
@@ -91,7 +91,7 @@ public class TychoModelConverter extends DefaultModelConverter {
 	private TychoReactorReader reactorReader;
 
 	@Inject
-	private LegacySupport legacySupport;
+	private Provider<MavenSession> mavenSessionProvider;
 
 	@Override
 	public String generatePackageUrl(org.apache.maven.artifact.Artifact mavenArtifact) {
@@ -218,7 +218,7 @@ public class TychoModelConverter extends DefaultModelConverter {
 	 *         hosted on any known repository.
 	 */
 	private final String getRepositoryLocation(IArtifactKey p2artifactKey, boolean isReactorProject) {
-		MavenSession currentSession = legacySupport.getSession();
+		MavenSession currentSession = mavenSessionProvider.get();
 		if (currentSession == null) {
 			LOG.error("Maven session couldn't be found.");
 			return null;
@@ -313,7 +313,7 @@ public class TychoModelConverter extends DefaultModelConverter {
 	 * @return The SBOM configuration of the current project. Never {@code null}.
 	 */
 	private synchronized TychoSBOMConfiguration getOrCreateCurrentProjectConfiguration() {
-		MavenProject currentProject = legacySupport.getSession().getCurrentProject();
+		MavenProject currentProject = mavenSessionProvider.get().getCurrentProject();
 		if (currentProject == null) {
 			return new TychoSBOMConfiguration();
 		}

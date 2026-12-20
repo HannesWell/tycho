@@ -22,7 +22,6 @@ import javax.inject.Named;
 
 import org.apache.maven.SessionScoped;
 import org.apache.maven.execution.MavenSession;
-import org.apache.maven.plugin.LegacySupport;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.toolchain.MisconfiguredToolchainException;
 import org.apache.maven.toolchain.Toolchain;
@@ -47,9 +46,6 @@ public class ToolchainProvider {
 
     @Inject
     ToolchainManager toolchainManager;
-
-    @Inject
-    LegacySupport legacySupport;
 
     @Inject
     Logger logger;
@@ -77,7 +73,7 @@ public class ToolchainProvider {
         }
         return toolchainMap.computeIfAbsent(new ToolchainKey(usage, profileName), _ -> {
             Toolchain toolchain = ExecutionEnvironmentUtils.getToolchainFor(profileName,
-                    TargetEnvironment.getRunningEnvironment(), toolchainManager, getMavenSession(), logger);
+                    TargetEnvironment.getRunningEnvironment(), toolchainManager, mavenSession, logger);
             if (toolchain != null) {
                 return Optional.of(new OSGiJavaToolchain(toolchain));
             }
@@ -96,7 +92,7 @@ public class ToolchainProvider {
     }
 
     private Optional<OSGiJavaToolchain> getSystemToolchain() {
-        Toolchain contextToolchain = toolchainManager.getToolchainFromBuildContext(TYPE_JDK, getMavenSession());
+        Toolchain contextToolchain = toolchainManager.getToolchainFromBuildContext(TYPE_JDK, mavenSession);
         if (contextToolchain != null) {
             //this is the one configured by the maven toolchain plugin...
             return Optional.of(new OSGiJavaToolchain(contextToolchain));
@@ -115,14 +111,6 @@ public class ToolchainProvider {
             }
         }
         return Optional.empty();
-    }
-
-    private MavenSession getMavenSession() {
-        MavenSession session = legacySupport.getSession();
-        if (session != null) {
-            return session;
-        }
-        return mavenSession;
     }
 
     /**

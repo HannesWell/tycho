@@ -12,18 +12,89 @@
  *******************************************************************************/
 package org.eclipse.tycho.core.maven;
 
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 
+import java.lang.reflect.Field;
 import java.util.Arrays;
+import java.util.List;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.TimeUnit;
 
 import org.apache.maven.MavenExecutionException;
+import org.apache.maven.execution.DefaultMavenExecutionRequest;
+import org.apache.maven.execution.DefaultMavenExecutionResult;
+import org.apache.maven.execution.MavenSession;
 import org.apache.maven.model.Build;
 import org.apache.maven.model.Plugin;
 import org.apache.maven.plugin.testing.SilentLog;
 import org.apache.maven.project.MavenProject;
+import org.eclipse.aether.RepositorySystemSession;
+import org.eclipse.tycho.resolver.TychoResolver;
 import org.junit.jupiter.api.Test;
 
 public class TychoMavenLifecycleParticipantTest {
+
+    @Test
+    @SuppressWarnings("deprecation")
+    public void resolveProjectsUsesSharedSessionForEachParallelProject() throws Exception {
+        DefaultMavenExecutionRequest request = new DefaultMavenExecutionRequest();
+        request.setDegreeOfConcurrency(2);
+        MavenSession session = new MavenSession(null, (RepositorySystemSession) null, request,
+                new DefaultMavenExecutionResult());
+        MavenProject first = createProject();
+        MavenProject second = createProject();
+        session.setProjects(List.of(first, second));
+        TychoResolver resolver = mock(TychoResolver.class);
+        CyclicBarrier barrier = new CyclicBarrier(2);
+        doAnswer(invocation -> {
+            assertSame(session, invocation.getArgument(0));
+            MavenProject project = invocation.getArgument(1);
+            assertSame(project, session.getCurrentProject());
+            barrier.await(10, TimeUnit.SECONDS);
+            assertSame(project, session.getCurrentProject());
+            return null;
+        }).when(resolver).resolveProject(any(), any());
+        TychoMavenLifecycleParticipant participant = new TychoMavenLifecycleParticipant(new SilentLog());
+        Field field = TychoMavenLifecycleParticipant.class.getDeclaredField("resolver");
+        field.setAccessible(true);
+        field.set(participant, resolver);
+
+        participant.resolveProjects(session, List.of(first, second));
+
+        verify(resolver, times(2)).resolveProject(any(), any());
+        assertSame(first, session.getCurrentProject());
+    }
+
+    @Test
+    @SuppressWarnings("deprecation")
+    public void resolveProjectsRestoresCurrentProjectOnFailure() throws Exception {
+        DefaultMavenExecutionRequest request = new DefaultMavenExecutionRequest();
+        request.setDegreeOfConcurrency(1);
+        MavenSession session = new MavenSession(null, (RepositorySystemSession) null, request,
+                new DefaultMavenExecutionResult());
+        MavenProject previous = createProject();
+        MavenProject project = createProject();
+        session.setProjects(List.of(previous, project));
+        TychoResolver resolver = mock(TychoResolver.class);
+        doAnswer(invocation -> {
+            assertSame(project, session.getCurrentProject());
+            throw new IllegalStateException("resolution failed");
+        }).when(resolver).resolveProject(any(), any());
+        TychoMavenLifecycleParticipant participant = new TychoMavenLifecycleParticipant(new SilentLog());
+        Field field = TychoMavenLifecycleParticipant.class.getDeclaredField("resolver");
+        field.setAccessible(true);
+        field.set(participant, resolver);
+
+        assertThrows(IllegalStateException.class, () -> participant.resolveProjects(session, List.of(project)));
+
+        assertSame(previous, session.getCurrentProject());
+    }
 
     @Test
     public void validateConsistentTychoVersionWithSameVersion() throws MavenExecutionException {

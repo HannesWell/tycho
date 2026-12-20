@@ -32,7 +32,6 @@ import javax.inject.Named;
 import org.apache.maven.SessionScoped;
 import org.apache.maven.artifact.Artifact;
 import org.apache.maven.execution.MavenSession;
-import org.apache.maven.plugin.LegacySupport;
 import org.apache.maven.project.MavenProject;
 import org.apache.maven.project.artifact.ProjectArtifact;
 import org.apache.maven.toolchain.ToolchainManager;
@@ -93,9 +92,6 @@ public class TychoProjectManager {
 
     @Inject
     DefaultTargetPlatformConfigurationReader configurationReader;
-
-    @Inject
-    LegacySupport legacySupport;
 
     @Inject
     Logger logger;
@@ -186,7 +182,7 @@ public class TychoProjectManager {
     public TargetPlatformConfiguration getTargetPlatformConfiguration(MavenProject project) {
         ReactorProject reactorProject = DefaultReactorProject.adapt(project);
         return reactorProject.computeContextValue(CTX_TARGET_PLATFORM_CONFIGURATION,
-                () -> configurationReader.getTargetPlatformConfiguration(getMavenSession(), project));
+                () -> configurationReader.getTargetPlatformConfiguration(mavenSession, project));
     }
 
     public TargetPlatformConfiguration getTargetPlatformConfiguration(ReactorProject project) {
@@ -265,11 +261,6 @@ public class TychoProjectManager {
         });
     }
 
-    private MavenSession getMavenSession() {
-        MavenSession session = legacySupport.getSession();
-        return session != null ? session : mavenSession;
-    }
-
     public Optional<Processor> getBndTychoProject(MavenProject project) {
         Optional<TychoProject> tychoProject = getTychoProject(project);
         if (tychoProject.isEmpty()) {
@@ -313,7 +304,7 @@ public class TychoProjectManager {
             }
         }
         if (tychoProject instanceof OsgiBundleProject) {
-            MavenSession session = getMavenSession();
+            MavenSession session = mavenSession;
             pluginRealmHelper.visitPluginExtensions(project, session, ClasspathContributor.class, cpc -> {
                 List<ClasspathEntry> list = cpc.getAdditionalClasspathEntries(project, Artifact.SCOPE_COMPILE);
                 if (list != null && !list.isEmpty()) {

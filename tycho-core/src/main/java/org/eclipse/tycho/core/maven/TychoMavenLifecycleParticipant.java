@@ -235,7 +235,7 @@ public class TychoMavenLifecycleParticipant extends AbstractMavenLifecyclePartic
         validateUniqueBaseDirs(projects);
     }
 
-    private void resolveProjects(MavenSession session, List<MavenProject> projects) {
+    void resolveProjects(MavenSession session, List<MavenProject> projects) {
 
         MavenExecutionRequest request = session.getRequest();
         boolean failFast = MavenExecutionRequest.REACTOR_FAIL_FAST.equals(request.getReactorFailureBehavior());
@@ -245,10 +245,10 @@ public class TychoMavenLifecycleParticipant extends AbstractMavenLifecyclePartic
                 //short circuit
                 return;
             }
-            MavenSession clone = session.clone();
+            MavenProject previousProject = session.getCurrentProject();
             try {
-                clone.setCurrentProject(project);
-                resolver.resolveProject(clone, project);
+                session.setCurrentProject(project);
+                resolver.resolveProject(session, project);
                 if (DUMP_DATA) {
                     try {
                         modelWriter.write(new File(project.getBasedir(), "pom-model-classic.xml"), Map.of(),
@@ -262,9 +262,7 @@ public class TychoMavenLifecycleParticipant extends AbstractMavenLifecyclePartic
                     throw e;
                 }
             } finally {
-                // the clone has its own thread local, reset it so that the (possibly pooled) thread does
-                // not keep a reference to the project after the clone is discarded
-                clone.setCurrentProject(null);
+                session.setCurrentProject(previousProject);
             }
         };
 

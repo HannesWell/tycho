@@ -32,6 +32,7 @@ import org.apache.maven.execution.MavenSession;
 import org.apache.maven.plugin.LegacySupport;
 import org.apache.maven.project.MavenProject;
 import org.apache.maven.repository.internal.MavenRepositorySystemUtils;
+import org.apache.maven.session.scope.internal.SessionScope;
 import org.apache.maven.settings.Mirror;
 import org.apache.maven.settings.Settings;
 import org.apache.maven.settings.building.DefaultSettingsBuildingRequest;
@@ -110,6 +111,15 @@ public class MavenDependenciesResolverTest {
                         .toList(),
                 session);
         assertEquals(1, deps.size(), deps.toString());
+        container.lookup(LegacySupport.class).setSession(null);
+        SessionScope scope = container.lookup(SessionScope.class);
+        scope.enter();
+        try {
+            scope.seed(MavenSession.class, session);
+            assertEquals(localRepo.getAbsoluteFile(), resolver.getRepositoryRoot().getAbsoluteFile());
+        } finally {
+            scope.exit();
+        }
         FileUtils.deleteQuietly(localRepo);
     }
 
