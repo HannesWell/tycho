@@ -19,7 +19,6 @@ import javax.inject.Named;
 import javax.inject.Singleton;
 
 import org.apache.maven.execution.MavenSession;
-import org.apache.maven.plugin.LegacySupport;
 import org.eclipse.aether.RepositorySystemSession;
 import org.eclipse.aether.repository.MirrorSelector;
 import org.eclipse.aether.repository.RemoteRepository;
@@ -38,17 +37,13 @@ public class BndPluginManager {
     @Inject
     private Map<String, RepositoryPlugin> repositoryPlugins;
 
-    @Inject
-    private LegacySupport legacySupport;
-
-    public void setupWorkspace(Workspace ws) {
-        setMavenCentralUrl(ws);
+    public void setupWorkspace(Workspace ws, MavenSession session) {
+        setMavenCentralUrl(ws, session);
         repositoryPlugins.values().forEach(ws::addBasicPlugin);
         ws.refresh();
     }
 
-    private void setMavenCentralUrl(Workspace ws) {
-        MavenSession session = legacySupport.getSession();
+    private void setMavenCentralUrl(Workspace ws, MavenSession session) {
         if (session == null || session.getUserProperties().containsKey(MavenCentralUrl.PROPERTY)) {
             // an explicit -Dmaven.central.url is already visible to bnd as a system property
             return;

@@ -267,7 +267,7 @@ public class BndMavenLifecycleParticipant extends AbstractMavenLifecycleParticip
 					File basedir = mavenProject.getBasedir();
 					Workspace ws = Workspace.findWorkspace(basedir.getParentFile());
 					if (workspaces.add(ws)) {
-						bndPluginManager.setupWorkspace(ws);
+						bndPluginManager.setupWorkspace(ws, session);
 					}
 					Project project = ws.getProject(basedir.getName());
 					mavenProject.setContextValue(Project.class.getName(), project);

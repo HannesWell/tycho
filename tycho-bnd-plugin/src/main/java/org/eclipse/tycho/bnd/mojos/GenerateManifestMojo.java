@@ -172,7 +172,7 @@ public class GenerateManifestMojo extends AbstractMojo {
 		run.setProperty(Constants.STANDALONE, "true");
 		Workspace workspace = Workspace.createStandaloneWorkspace(run,
 				new File(mavenProject.getBuild().getDirectory(), Project.BNDCNF).toURI());
-		bndPluginManager.setupWorkspace(workspace);
+		bndPluginManager.setupWorkspace(workspace, session);
 		return workspace;
 	}
 

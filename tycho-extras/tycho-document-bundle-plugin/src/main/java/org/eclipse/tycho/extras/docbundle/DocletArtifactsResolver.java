@@ -23,7 +23,6 @@ import javax.inject.Singleton;
 import org.apache.maven.RepositoryUtils;
 import org.apache.maven.execution.MavenSession;
 import org.apache.maven.model.Dependency;
-import org.apache.maven.plugin.LegacySupport;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.project.MavenProject;
 import org.eclipse.aether.RepositorySystem;
@@ -40,16 +39,12 @@ public class DocletArtifactsResolver {
     @Inject
     private RepositorySystem repositorySystem;
 
-    @Inject
-    private LegacySupport legacySupport;
-
     public DocletArtifactsResolver() {
         // needed for plexus
     }
 
-    DocletArtifactsResolver(RepositorySystem repositorySystem, LegacySupport legacySupport) {
+    DocletArtifactsResolver(RepositorySystem repositorySystem) {
         this.repositorySystem = repositorySystem;
-        this.legacySupport = legacySupport;
     }
 
     /**
@@ -57,18 +52,20 @@ public class DocletArtifactsResolver {
      * 
      * @param dependencies
      *            the Dependencies to be resolved
+     * @param session
+     *            the current Maven session
      * @return the paths to the jar files
      * @throws MojoExecutionException
      *             if one of the specified depenencies could not be resolved
      */
-    public Set<String> resolveArtifacts(List<Dependency> dependencies) throws MojoExecutionException {
+    public Set<String> resolveArtifacts(List<Dependency> dependencies, MavenSession session)
+            throws MojoExecutionException {
         Set<String> files = new LinkedHashSet<>();
 
         if (dependencies == null || dependencies.isEmpty()) {
             return files;
         }
 
-        MavenSession session = legacySupport.getSession();
         MavenProject project = session.getCurrentProject();
 
         for (Dependency dependency : dependencies) {

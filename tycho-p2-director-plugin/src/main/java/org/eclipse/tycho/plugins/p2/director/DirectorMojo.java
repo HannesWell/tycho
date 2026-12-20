@@ -26,7 +26,6 @@ import javax.inject.Inject;
 import org.apache.maven.artifact.Artifact;
 import org.apache.maven.execution.MavenSession;
 import org.apache.maven.plugin.AbstractMojo;
-import org.apache.maven.plugin.LegacySupport;
 import org.apache.maven.plugin.MojoExecution;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugin.MojoFailureException;
@@ -94,8 +93,8 @@ public class DirectorMojo extends AbstractMojo {
     @Inject
     private IProvisioningAgentProvider agentProvider;
 
-    @Inject
-    private LegacySupport legacySupport;
+    @Parameter(defaultValue = "${session}", readonly = true)
+    private MavenSession session;
 
     @Parameter(defaultValue = "${mojoExecution}", readonly = true)
     private MojoExecution execution;
@@ -493,7 +492,6 @@ public class DirectorMojo extends AbstractMojo {
 
     private File getProjectRepository() {
         if (includeProjectRepository) {
-            MavenSession session = legacySupport.getSession();
             if (session != null) {
                 MavenProject currentProject = session.getCurrentProject();
                 if (currentProject != null) {

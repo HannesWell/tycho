@@ -129,7 +129,7 @@ public class TychoProjectExecutionListener implements ProjectExecutionListener {
             TychoProject tychoProject = projectManager.getTychoProject(mavenProject).orElse(null);
             if (tychoProject != null) {
                 try {
-                    Set<MavenProject> unfinished = checkBuildState(tychoProject, mavenProject);
+                    Set<MavenProject> unfinished = checkBuildState(tychoProject, mavenProject, mavenSession);
                     if (unfinished.size() > 0) {
                         logger.warn("The following implicit projects are not referenced: " + System.lineSeparator()
                                 + unfinished.stream().map(MavenProject::getId)
@@ -151,7 +151,8 @@ public class TychoProjectExecutionListener implements ProjectExecutionListener {
         }
     }
 
-    private Set<MavenProject> checkBuildState(TychoProject tychoProject, MavenProject project) throws CoreException {
+    private Set<MavenProject> checkBuildState(TychoProject tychoProject, MavenProject project, MavenSession session)
+            throws CoreException {
         ReactorProject reactorProject = DefaultReactorProject.adapt(project);
         DependencyArtifacts artifacts = tychoProject.getDependencyArtifacts(reactorProject);
         Set<MavenProject> unfinishedProjects = new HashSet<>();
@@ -160,8 +161,7 @@ public class TychoProjectExecutionListener implements ProjectExecutionListener {
             if (artifactMavenProject != null && project != artifactMavenProject
                     && !finished.contains(artifactMavenProject)) {
                 unfinishedProjects.add(artifactMavenProject);
-                Collection<IInstallableUnit> projectUnits = generator.getInstallableUnits(project,
-                        legacySupport.getSession(), false);
+                Collection<IInstallableUnit> projectUnits = generator.getInstallableUnits(project, session, false);
                 ArtifactKey key = tychoProject.getArtifactKey(reactorProject);
                 ArtifactDescriptor root = new DefaultArtifactDescriptor(key, project.getBasedir(), reactorProject, null,
                         projectUnits);
