@@ -14,10 +14,9 @@ package org.eclipse.tycho.core.resolver;
 
 import javax.inject.Inject;
 import javax.inject.Named;
-import javax.inject.Provider;
 import javax.inject.Singleton;
 
-import org.apache.maven.execution.MavenSession;
+import org.apache.maven.plugin.LegacySupport;
 import org.eclipse.aether.RepositorySystem;
 import org.eclipse.aether.spi.synccontext.SyncContextFactory;
 import org.eclipse.equinox.p2.core.IProvisioningAgent;
@@ -47,11 +46,11 @@ public class MavenTargetLocationFactory {
     RepositorySystem repositorySystem;
 
     @Inject
-    Provider<MavenSession> mavenSessionProvider;
+    LegacySupport legacySupport;
 
     public TargetDefinitionContent resolveTargetDefinitionContent(MavenGAVLocation location,
             IncludeSourceMode includeSourceMode) {
         return new MavenTargetDefinitionContent(location, dependenciesResolver, includeSourceMode, provisioningAgent,
-                mavenContext, syncContextFactory, mavenSessionProvider.get(), repositorySystem);
+                mavenContext, syncContextFactory, legacySupport.getSession(), repositorySystem);
     }
 }

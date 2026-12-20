@@ -18,12 +18,12 @@ import java.util.Set;
 
 import javax.inject.Inject;
 import javax.inject.Named;
-import javax.inject.Provider;
 import javax.inject.Singleton;
 
 import org.apache.maven.RepositoryUtils;
 import org.apache.maven.execution.MavenSession;
 import org.apache.maven.model.Dependency;
+import org.apache.maven.plugin.LegacySupport;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.project.MavenProject;
 import org.eclipse.aether.RepositorySystem;
@@ -41,7 +41,7 @@ public class DocletArtifactsResolver {
     private RepositorySystem repositorySystem;
 
     @Inject
-    private Provider<MavenSession> mavenSessionProvider;
+    private LegacySupport legacySupport;
 
     /**
      * Resolves the dependencies and returns a list of paths to the dependency jar files.
@@ -59,7 +59,7 @@ public class DocletArtifactsResolver {
             return files;
         }
 
-        MavenSession session = mavenSessionProvider.get();
+        MavenSession session = legacySupport.getSession();
         MavenProject project = session.getCurrentProject();
 
         for (Dependency dependency : dependencies) {

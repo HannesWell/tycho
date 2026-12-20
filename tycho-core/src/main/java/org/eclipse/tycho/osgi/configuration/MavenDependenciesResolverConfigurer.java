@@ -24,7 +24,6 @@ import java.util.stream.Stream;
 
 import javax.inject.Inject;
 import javax.inject.Named;
-import javax.inject.Provider;
 import javax.inject.Singleton;
 
 import org.apache.maven.RepositoryUtils;
@@ -33,6 +32,7 @@ import org.apache.maven.execution.MavenSession;
 import org.apache.maven.model.Model;
 import org.apache.maven.model.Parent;
 import org.apache.maven.model.io.xpp3.MavenXpp3Reader;
+import org.apache.maven.plugin.LegacySupport;
 import org.apache.maven.project.MavenProject;
 import org.apache.maven.project.RepositorySessionDecorator;
 import org.codehaus.plexus.logging.Logger;
@@ -64,7 +64,7 @@ public class MavenDependenciesResolverConfigurer implements MavenDependenciesRes
     private Logger logger;
 
     @Inject
-    private Provider<MavenSession> mavenSessionProvider;
+    private LegacySupport context;
 
     @Inject
     private RepositorySystem repositorySystem;
@@ -220,7 +220,7 @@ public class MavenDependenciesResolverConfigurer implements MavenDependenciesRes
     protected MavenSession getMavenSession(Object session) {
         return session instanceof MavenSession mavenSession //
                 ? mavenSession
-                : Objects.requireNonNull(mavenSessionProvider.get(),
+                : Objects.requireNonNull(context.getSession(),
                         "Can't acquire maven session from context, called outside maven thread context?");
     }
 
