@@ -36,6 +36,7 @@ import org.apache.maven.artifact.repository.ArtifactRepositoryPolicy;
 import org.apache.maven.artifact.repository.MavenArtifactRepository;
 import org.apache.maven.artifact.repository.layout.ArtifactRepositoryLayout;
 import org.apache.maven.execution.MavenSession;
+import org.apache.maven.plugin.LegacySupport;
 import org.apache.maven.settings.Mirror;
 import org.apache.maven.settings.Server;
 import org.apache.maven.settings.Settings;
@@ -46,7 +47,6 @@ import org.eclipse.aether.RepositorySystemSession;
 import org.eclipse.aether.repository.RemoteRepository;
 import org.eclipse.tycho.MavenRepositoryLocation;
 import org.eclipse.tycho.MavenRepositorySettings;
-import org.eclipse.tycho.helper.LegacyMavenSessionScope;
 import org.eclipse.tycho.p2maven.helper.SettingsDecrypterHelper;
 
 @Named
@@ -59,7 +59,7 @@ public class DefaultMavenRepositorySettings implements MavenRepositorySettings {
 	@Inject
     private Logger logger;
 	@Inject
-	private LegacyMavenSessionScope sessionScope;
+	private LegacySupport legacySupport;
 
 	@Inject
     private SettingsDecrypterHelper decrypter;
@@ -190,7 +190,7 @@ public class DefaultMavenRepositorySettings implements MavenRepositorySettings {
 
 	@PostConstruct
 	public void initialize() {
-		MavenSession session = sessionScope.currentSession();
+		MavenSession session = legacySupport.getSession();
 		if (session != null) {
 			settings = session.getSettings();
 			mirrors = session.getRequest().getMirrors();

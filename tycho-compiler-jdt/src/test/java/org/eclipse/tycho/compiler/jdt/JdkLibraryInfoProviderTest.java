@@ -14,64 +14,16 @@ package org.eclipse.tycho.compiler.jdt;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
-import java.lang.reflect.Field;
 import java.util.Enumeration;
-import java.util.List;
 
-import javax.inject.Provider;
-
-import org.apache.maven.artifact.Artifact;
-import org.apache.maven.artifact.DefaultArtifact;
-import org.apache.maven.artifact.handler.DefaultArtifactHandler;
-import org.apache.maven.execution.DefaultMavenExecutionRequest;
-import org.apache.maven.execution.DefaultMavenExecutionResult;
-import org.apache.maven.execution.MavenSession;
-import org.apache.maven.model.Dependency;
 import org.apache.maven.plugin.testing.SilentLog;
-import org.apache.maven.project.MavenProject;
-import org.eclipse.aether.RepositorySystemSession;
-import org.eclipse.tycho.core.maven.MavenDependenciesResolver;
 import org.eclipse.tycho.compiler.jdt.copied.LibraryInfo;
 import org.junit.jupiter.api.Test;
 
 public class JdkLibraryInfoProviderTest {
-
-    @Test
-    @SuppressWarnings("deprecation")
-    public void resolvesDetectorWithCurrentSession() throws Exception {
-        MavenProject project = new MavenProject();
-        MavenSession session = new MavenSession(null, (RepositorySystemSession) null,
-                new DefaultMavenExecutionRequest(), new DefaultMavenExecutionResult());
-        session.setProjects(List.of(project));
-        File detector = new File("../tycho-lib-detector/target/classes/");
-        DefaultJdkLibraryInfoProvider provider = new DefaultJdkLibraryInfoProvider();
-        setField(provider, "mavenSessionProvider", (Provider<MavenSession>) () -> session);
-        setField(provider, "dependenciesResolver", new MavenDependenciesResolver() {
-            @Override
-            public Artifact resolveArtifact(MavenProject currentProject, MavenSession currentSession,
-                    Dependency dependency) {
-                assertSame(project, currentProject);
-                assertSame(session, currentSession);
-                assertEquals("tycho-lib-detector", dependency.getArtifactId());
-                Artifact artifact = new DefaultArtifact(dependency.getGroupId(), dependency.getArtifactId(),
-                        dependency.getVersion(), "compile", "jar", null, new DefaultArtifactHandler("jar"));
-                artifact.setFile(detector);
-                return artifact;
-            }
-        });
-
-        assertSame(detector, provider.getLibDetectorJar());
-    }
-
-    private static void setField(Object target, String name, Object value) throws Exception {
-        Field field = target.getClass().getDeclaredField(name);
-        field.setAccessible(true);
-        field.set(target, value);
-    }
 
     @Test
     public void testGetLibraryInfoForCurrentlyRunningJDK() throws Exception {

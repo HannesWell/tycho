@@ -38,13 +38,13 @@ import javax.inject.Named;
 import javax.inject.Singleton;
 
 import org.apache.maven.execution.MavenSession;
+import org.apache.maven.plugin.LegacySupport;
 import org.apache.maven.project.MavenProject;
 import org.codehaus.plexus.logging.Logger;
 import org.eclipse.tycho.IRepositoryIdManager;
 import org.eclipse.tycho.MavenRepositoryLocation;
 import org.eclipse.tycho.MavenRepositorySettings;
 import org.eclipse.tycho.MavenRepositorySettings.Credentials;
-import org.eclipse.tycho.helper.LegacyMavenSessionScope;
 import org.eclipse.tycho.p2maven.helper.ProxyHelper;
 import org.eclipse.tycho.p2maven.repository.P2ArtifactRepositoryLayout;
 
@@ -68,7 +68,7 @@ public class MavenAuthenticator extends Authenticator {
 	private static final Map<URI, List<URI>> repositoryChain = new ConcurrentHashMap<>();
 
 	@Inject
-	LegacyMavenSessionScope sessionScope;
+	LegacySupport legacySupport;
 
 	@Inject
 	ProxyHelper proxyHelper;
@@ -206,7 +206,7 @@ public class MavenAuthenticator extends Authenticator {
 
 	private synchronized List<MavenRepositoryLocation> getRepositoryLocations() {
 		if (repositoryLocations == null) {
-			MavenSession session = sessionScope.currentSession();
+			MavenSession session = legacySupport.getSession();
 			if (session == null) {
 				return List.of();
 			} else {

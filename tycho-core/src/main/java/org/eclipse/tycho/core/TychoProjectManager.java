@@ -304,8 +304,7 @@ public class TychoProjectManager {
             }
         }
         if (tychoProject instanceof OsgiBundleProject) {
-            MavenSession session = mavenSession;
-            pluginRealmHelper.visitPluginExtensions(project, session, ClasspathContributor.class, cpc -> {
+            pluginRealmHelper.visitPluginExtensions(project, mavenSession, ClasspathContributor.class, cpc -> {
                 List<ClasspathEntry> list = cpc.getAdditionalClasspathEntries(project, Artifact.SCOPE_COMPILE);
                 if (list != null && !list.isEmpty()) {
                     for (ClasspathEntry entry : list) {
@@ -320,8 +319,8 @@ public class TychoProjectManager {
             // can't find the annotations here, so we always add this as a dependency
             // manually here, once "org.eclipse.osgi.services" is gone we can remove this
             // again!
-            Optional<ResolvedArtifactKey> bundle = mavenBundleResolver.resolveMavenBundle(project, session, "org.osgi",
-                    "org.osgi.service.component.annotations", "1.3.0");
+            Optional<ResolvedArtifactKey> bundle = mavenBundleResolver.resolveMavenBundle(project, mavenSession,
+                    "org.osgi", "org.osgi.service.component.annotations", "1.3.0");
             bundle.ifPresent(key -> writeLocation(key.getLocation(), dependencySet));
         }
         return dependencySet;

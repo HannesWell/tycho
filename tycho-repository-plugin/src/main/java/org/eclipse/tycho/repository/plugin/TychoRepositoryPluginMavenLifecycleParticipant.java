@@ -29,7 +29,9 @@ import org.apache.maven.model.Plugin;
 import org.apache.maven.model.PluginExecution;
 import org.apache.maven.project.MavenProject;
 import org.codehaus.plexus.logging.Logger;
+import org.codehaus.plexus.util.xml.Xpp3Dom;
 import org.eclipse.tycho.helper.PluginConfigurationHelper;
+import org.eclipse.tycho.helper.ProjectHelper;
 import org.eclipse.tycho.packaging.RepositoryGenerator;
 
 @Named
@@ -41,6 +43,9 @@ public class TychoRepositoryPluginMavenLifecycleParticipant extends AbstractMave
 
 	@Inject
 	PluginConfigurationHelper configurationHelper;
+
+	@Inject
+	ProjectHelper projectHelper;
 
 	@Inject
 	Logger logger;
@@ -63,8 +68,9 @@ public class TychoRepositoryPluginMavenLifecycleParticipant extends AbstractMave
 
 	private void addInterestingProjects(MavenProject project, List<MavenProject> projects, MavenSession session,
 			String goal, Set<MavenProject> added) {
-		String repoType = configurationHelper
-				.getConfiguration("org.eclipse.tycho", "tycho-repository-plugin", goal, project, session)
+		Xpp3Dom configuration = projectHelper.getPluginConfiguration("org.eclipse.tycho", "tycho-repository-plugin",
+				goal, project, session);
+		String repoType = configurationHelper.getConfiguration(configuration)
 				.getString(PackageRepositoryMojo.PARAMETER_REPOSITORY_TYPE)
 				.orElse(PackageRepositoryMojo.DEFAULT_REPOSITORY_TYPE);
 		RepositoryGenerator generator = generators.get(repoType);

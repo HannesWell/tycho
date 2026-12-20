@@ -27,7 +27,6 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Set;
 
-import org.apache.maven.execution.MavenSession;
 import org.apache.maven.model.Dependency;
 import org.apache.maven.plugin.testing.SilentLog;
 import org.codehaus.plexus.util.cli.Commandline;
@@ -56,17 +55,15 @@ class TestJavadocRunner {
 		JavadocRunner javadocRunner = buildTestRunner();
 		JavadocOptions options = new JavadocOptions();
 		List<Dependency> docletArifacts = new LinkedList<>();
-		MavenSession session = mock(MavenSession.class);
 		DocletArtifactsResolver docletResolver = mock(DocletArtifactsResolver.class);
 		Set<String> docletArtifactsJarList = new LinkedHashSet<>(
 				Arrays.asList("path/to/docletArtifact.jar", "path/to/otherDocletArtifact.jar"));
-		when(docletResolver.resolveArtifacts(docletArifacts, session)).thenReturn(docletArtifactsJarList);
+		when(docletResolver.resolveArtifacts(docletArifacts)).thenReturn(docletArtifactsJarList);
 		options.setAdditionalArguments(Arrays.asList("-docencoding \"UTF-8\""));
 		options.setDoclet("foo.bar.MyDoclet");
 		options.setDocletArtifacts(docletArifacts);
 		options.setEncoding("ISO8859_1");
 		javadocRunner.setDocletArtifactsResolver(docletResolver);
-		javadocRunner.setSession(session);
 		javadocRunner.setOptions(options);
 		javadocRunner.setSourceFolders(Collections.<File>emptySet());
 		javadocRunner.setClassPath(Arrays.asList("rt.jar"));

@@ -18,6 +18,7 @@ import java.util.Set;
 
 import javax.inject.Inject;
 import javax.inject.Named;
+import javax.inject.Provider;
 import javax.inject.Singleton;
 
 import org.apache.maven.RepositoryUtils;
@@ -39,33 +40,26 @@ public class DocletArtifactsResolver {
     @Inject
     private RepositorySystem repositorySystem;
 
-    public DocletArtifactsResolver() {
-        // needed for plexus
-    }
-
-    DocletArtifactsResolver(RepositorySystem repositorySystem) {
-        this.repositorySystem = repositorySystem;
-    }
+    @Inject
+    private Provider<MavenSession> mavenSessionProvider;
 
     /**
      * Resolves the dependencies and returns a list of paths to the dependency jar files.
      * 
      * @param dependencies
      *            the Dependencies to be resolved
-     * @param session
-     *            the current Maven session
      * @return the paths to the jar files
      * @throws MojoExecutionException
      *             if one of the specified depenencies could not be resolved
      */
-    public Set<String> resolveArtifacts(List<Dependency> dependencies, MavenSession session)
-            throws MojoExecutionException {
+    public Set<String> resolveArtifacts(List<Dependency> dependencies) throws MojoExecutionException {
         Set<String> files = new LinkedHashSet<>();
 
         if (dependencies == null || dependencies.isEmpty()) {
             return files;
         }
 
+        MavenSession session = mavenSessionProvider.get();
         MavenProject project = session.getCurrentProject();
 
         for (Dependency dependency : dependencies) {

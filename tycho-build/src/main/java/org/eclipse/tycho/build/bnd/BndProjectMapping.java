@@ -30,13 +30,13 @@ import org.apache.maven.lifecycle.Lifecycle;
 import org.apache.maven.model.Build;
 import org.apache.maven.model.Model;
 import org.apache.maven.model.Plugin;
+import org.apache.maven.plugin.LegacySupport;
 import org.eclipse.aether.RepositorySystemSession;
 import org.eclipse.aether.repository.MirrorSelector;
 import org.eclipse.aether.repository.RemoteRepository;
 import org.eclipse.tycho.TychoConstants;
 import org.eclipse.tycho.bndlib.JdtProjectBuilder;
 import org.eclipse.tycho.bndlib.MavenCentralUrl;
-import org.eclipse.tycho.helper.LegacyMavenSessionScope;
 import org.eclipse.tycho.pomless.AbstractTychoMapping;
 import org.eclipse.tycho.pomless.NoParentPomFound;
 import org.eclipse.tycho.pomless.ParentModel;
@@ -55,7 +55,7 @@ public class BndProjectMapping extends AbstractTychoMapping {
 	private Map<String, Lifecycle> lifecycles;
 
 	@Inject
-	private LegacyMavenSessionScope sessionScope;
+	private LegacySupport legacySupport;
 
 	@Override
 	public float getPriority() {
@@ -209,7 +209,7 @@ public class BndProjectMapping extends AbstractTychoMapping {
 	}
 
 	private void setMavenCentralUrl(Workspace workspace) {
-		MavenSession session = sessionScope.currentSession();
+		MavenSession session = legacySupport.getSession();
 		if (workspace == null || session == null || session.getUserProperties().containsKey(MavenCentralUrl.PROPERTY)) {
 			// an explicit -Dmaven.central.url is already visible to bnd as a system property
 			return;

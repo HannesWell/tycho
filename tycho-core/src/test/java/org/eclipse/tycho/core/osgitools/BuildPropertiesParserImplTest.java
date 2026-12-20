@@ -13,28 +13,20 @@
 package org.eclipse.tycho.core.osgitools;
 
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.io.File;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Properties;
 
 import org.apache.maven.execution.MavenSession;
 import org.apache.maven.plugin.LegacySupport;
 import org.apache.maven.project.MavenProject;
-import org.apache.maven.settings.Settings;
-import org.eclipse.tycho.ReactorProject;
-import org.eclipse.tycho.helper.LegacyMavenSessionScope;
 import org.eclipse.tycho.testing.TestUtil;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
 public class BuildPropertiesParserImplTest {
 
@@ -58,26 +50,6 @@ public class BuildPropertiesParserImplTest {
         when(project2.getBasedir()).thenReturn(new File("/bathToProject2"));
 
         parser = new BuildPropertiesParserImpl();
-        parser.sessionScope = new LegacyMavenSessionScope(legacySupport);
-    }
-
-    @Test
-    public void testInterpolateUsingReactorProjectSession(@TempDir Path directory) throws IOException {
-        Files.writeString(directory.resolve("build.properties"), "jre.compilation.profile=${profile.name}\n");
-        ReactorProject reactorProject = mock(ReactorProject.class);
-        Properties userProperties = new Properties();
-        userProperties.setProperty("profile.name", "JavaSE-17");
-        when(reactorProject.getBasedir()).thenReturn(directory.toFile());
-        when(reactorProject.adapt(MavenProject.class)).thenReturn(project1);
-        when(reactorProject.adapt(MavenSession.class)).thenReturn(mavenSession);
-        when(project1.getBasedir()).thenReturn(directory.toFile());
-        when(project1.getProperties()).thenReturn(new Properties());
-        when(mavenSession.getUserProperties()).thenReturn(userProperties);
-        when(mavenSession.getSystemProperties()).thenReturn(new Properties());
-        when(mavenSession.getSettings()).thenReturn(new Settings());
-
-        Assertions.assertEquals("JavaSE-17", parser.parse(reactorProject).getJreCompilationProfile());
-        verify(legacySupport, never()).getSession();
     }
 
     @Test

@@ -235,7 +235,7 @@ public class TychoMavenLifecycleParticipant extends AbstractMavenLifecyclePartic
         validateUniqueBaseDirs(projects);
     }
 
-    void resolveProjects(MavenSession session, List<MavenProject> projects) {
+    private void resolveProjects(MavenSession session, List<MavenProject> projects) {
 
         MavenExecutionRequest request = session.getRequest();
         boolean failFast = MavenExecutionRequest.REACTOR_FAIL_FAST.equals(request.getReactorFailureBehavior());
@@ -245,6 +245,7 @@ public class TychoMavenLifecycleParticipant extends AbstractMavenLifecyclePartic
                 //short circuit
                 return;
             }
+            // Maven keeps the current project per thread on the shared session.
             MavenProject previousProject = session.getCurrentProject();
             try {
                 session.setCurrentProject(project);

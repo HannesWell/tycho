@@ -94,7 +94,7 @@ public class JavadocMojo extends AbstractMojo {
 	@Inject
 	private ToolchainManager toolchainManager;
 
-	@Parameter(defaultValue = "${session}", readonly = true, required = true)
+	@Inject
 	private MavenSession session;
 
 	@Parameter(property = "reactorProjects", required = true, readonly = true)

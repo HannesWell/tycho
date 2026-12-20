@@ -31,6 +31,7 @@ import org.apache.maven.execution.ProjectExecutionEvent;
 import org.apache.maven.execution.ProjectExecutionListener;
 import org.apache.maven.lifecycle.LifecycleExecutionException;
 import org.apache.maven.model.io.ModelWriter;
+import org.apache.maven.plugin.LegacySupport;
 import org.apache.maven.plugin.MojoExecution;
 import org.apache.maven.plugin.descriptor.MojoDescriptor;
 import org.apache.maven.project.MavenProject;
@@ -47,7 +48,6 @@ import org.eclipse.tycho.core.TychoProject;
 import org.eclipse.tycho.core.TychoProjectManager;
 import org.eclipse.tycho.core.osgitools.DefaultArtifactDescriptor;
 import org.eclipse.tycho.core.osgitools.DefaultReactorProject;
-import org.eclipse.tycho.helper.LegacyMavenSessionScope;
 import org.eclipse.tycho.p2.resolver.ResolverException;
 import org.eclipse.tycho.p2maven.DependencyChain;
 import org.eclipse.tycho.p2maven.InstallableUnitGenerator;
@@ -64,7 +64,7 @@ public class TychoProjectExecutionListener implements ProjectExecutionListener {
     private ModelWriter modelWriter;
 
     @Inject
-    private LegacyMavenSessionScope legacyMavenSessionScope;
+    private LegacySupport legacySupport;
 
     private Set<MavenProject> finished = ConcurrentHashMap.newKeySet();
 
@@ -106,8 +106,11 @@ public class TychoProjectExecutionListener implements ProjectExecutionListener {
             return;
         }
         MavenSession mavenSession = event.getSession();
-        // Maven can clear legacy context inherited by sibling workers when running a mojo.
-        try (var ignored = legacyMavenSessionScope.enter(mavenSession)) {
+        MavenSession oldSession = legacySupport.getSession();
+        try {
+            if (oldSession != mavenSession) {
+                legacySupport.setSession(mavenSession);
+            }
             //FIXME should return tycho project!
             try {
                 resolver.resolveProject(mavenSession, mavenProject);
@@ -137,6 +140,10 @@ public class TychoProjectExecutionListener implements ProjectExecutionListener {
                 } catch (CoreException e) {
                     //can't check the build state then...
                 }
+            }
+        } finally {
+            if (oldSession != mavenSession) {
+                legacySupport.setSession(oldSession);
             }
         }
         if (TychoMavenLifecycleParticipant.DUMP_DATA) {

@@ -18,12 +18,12 @@ import java.util.List;
 
 import javax.inject.Inject;
 import javax.inject.Named;
-import javax.inject.Provider;
 import javax.inject.Singleton;
 
 import org.apache.maven.execution.MavenSession;
 import org.apache.maven.model.Model;
 import org.apache.maven.model.io.ModelWriter;
+import org.apache.maven.plugin.LegacySupport;
 import org.apache.maven.project.MavenProject;
 import org.apache.maven.repository.internal.MavenWorkspaceReader;
 import org.codehaus.plexus.logging.Logger;
@@ -37,15 +37,14 @@ import org.eclipse.tycho.DependencyArtifacts;
 import org.eclipse.tycho.ReactorProject;
 import org.eclipse.tycho.TychoConstants;
 import org.eclipse.tycho.core.osgitools.DefaultReactorProject;
-import org.eclipse.tycho.helper.LegacyMavenSessionScope;
 
 @Named("TychoWorkspaceReader")
 @Singleton
 public class TychoWorkspaceReader implements MavenWorkspaceReader {
     private final WorkspaceRepository repository;
 
-    private final LegacyMavenSessionScope sessionScope;
-    private final Provider<MavenSession> mavenSessionProvider;
+    @Inject
+    private LegacySupport legacySupport;
 
     @Inject
     private Logger logger;
@@ -53,10 +52,7 @@ public class TychoWorkspaceReader implements MavenWorkspaceReader {
     @Inject
     private ModelWriter modelWriter;
 
-    @Inject
-    public TychoWorkspaceReader(LegacyMavenSessionScope sessionScope, Provider<MavenSession> mavenSessionProvider) {
-        this.sessionScope = sessionScope;
-        this.mavenSessionProvider = mavenSessionProvider;
+    public TychoWorkspaceReader() {
         repository = new WorkspaceRepository("tycho", null);
     }
 
@@ -114,7 +110,7 @@ public class TychoWorkspaceReader implements MavenWorkspaceReader {
 
     private File findPomArtifact(final Artifact artifact) {
         logger.debug("Find the POM file for " + artifact);
-        final File pomFile = getFileForArtifact(artifact, sessionScope.currentSession());
+        final File pomFile = getFileForArtifact(artifact);
 
         if (pomFile.isFile()) {
             return pomFile;
@@ -133,16 +129,17 @@ public class TychoWorkspaceReader implements MavenWorkspaceReader {
     }
 
     private File findP2Artifact(final Artifact artifact) {
-        final MavenSession session = sessionScope.currentSession();
         // Attempt a fast lookup first
-        final File cachedFile = getFileForArtifact(artifact, session);
+        final File cachedFile = getFileForArtifact(artifact);
 
         if (cachedFile.isFile()) {
             return cachedFile;
         }
 
-        final MavenProject currentProject = session == null ? null : session.getCurrentProject();
-        if (currentProject != null) {
+        final MavenSession session = legacySupport.getSession();
+
+        if (session != null) {
+            final MavenProject currentProject = session.getCurrentProject();
             final ReactorProject reactorProject = DefaultReactorProject.adapt(currentProject);
             final DependencyArtifacts dependencyMetadata = (DependencyArtifacts) reactorProject
                     .getContextValue(TychoConstants.CTX_DEPENDENCY_ARTIFACTS);
@@ -177,11 +174,8 @@ public class TychoWorkspaceReader implements MavenWorkspaceReader {
         return null;
     }
 
-    private File getFileForArtifact(final Artifact artifact, MavenSession session) {
-        if (session == null) {
-            session = mavenSessionProvider.get();
-        }
-        final RepositorySystemSession repositorySession = session.getRepositorySession();
+    private File getFileForArtifact(final Artifact artifact) {
+        final RepositorySystemSession repositorySession = legacySupport.getRepositorySession();
         final LocalRepository localRepository = repositorySession.getLocalRepository();
         final File basedir = localRepository.getBasedir();
         final String repositoryPath = "p2/osgi/bundle/" + artifact.getArtifactId() + "/" + artifact.getVersion() + "/"

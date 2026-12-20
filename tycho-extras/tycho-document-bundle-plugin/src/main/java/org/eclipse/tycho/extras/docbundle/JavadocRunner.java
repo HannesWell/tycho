@@ -166,8 +166,7 @@ public class JavadocRunner {
 	}
 
 	private void addDocletPaths(final StringBuilder sb) throws MojoExecutionException {
-		Set<String> resolvedArtifactJars = docletArtifactsResolver.resolveArtifacts(this.options.getDocletArtifacts(),
-				session);
+		Set<String> resolvedArtifactJars = docletArtifactsResolver.resolveArtifacts(this.options.getDocletArtifacts());
 		addPathArgument(sb, "-docletpath", resolvedArtifactJars);
 	}
 

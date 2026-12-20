@@ -31,6 +31,7 @@ import org.apache.maven.artifact.handler.ArtifactHandler;
 import org.apache.maven.artifact.handler.manager.ArtifactHandlerManager;
 import org.apache.maven.artifact.repository.ArtifactRepository;
 import org.apache.maven.execution.MavenSession;
+import org.apache.maven.plugin.LegacySupport;
 import org.codehaus.plexus.logging.Logger;
 import org.eclipse.aether.RepositorySystem;
 import org.eclipse.aether.artifact.Artifact;
@@ -40,7 +41,6 @@ import org.eclipse.aether.resolution.ArtifactResolutionException;
 import org.eclipse.aether.resolution.ArtifactResult;
 import org.eclipse.sisu.equinox.embedder.EmbeddedEquinox;
 import org.eclipse.sisu.equinox.embedder.EquinoxLifecycleListener;
-import org.eclipse.tycho.helper.LegacyMavenSessionScope;
 import org.osgi.service.url.AbstractURLStreamHandlerService;
 import org.osgi.service.url.URLConstants;
 import org.osgi.service.url.URLStreamHandlerService;
@@ -60,7 +60,7 @@ public class MavenURLStreamHandlerService extends AbstractURLStreamHandlerServic
 	private Logger logger;
 
 	@Inject
-	private LegacyMavenSessionScope context;
+	private LegacySupport context;
 
 	@Inject
 	private RepositorySystem repositorySystem;
@@ -72,14 +72,14 @@ public class MavenURLStreamHandlerService extends AbstractURLStreamHandlerServic
 
 	@Override
 	public void afterFrameworkStarted(EmbeddedEquinox framework) {
-		this.mavenSession = context.currentSession();
+		this.mavenSession = context.getSession();
 		framework.registerService(URLStreamHandlerService.class, this,
 				Map.of(URLConstants.URL_HANDLER_PROTOCOL, new String[] { PROTOCOL }));
 	}
 
 	@Override
 	public URLConnection openConnection(URL url) throws IOException {
-		MavenSession session = context.currentSession();
+		MavenSession session = context.getSession();
 		if (session == null) {
 			logger.warn(
 					"Called connect() outside maven thread, using global session, project specific repositories or configuration might be ignored!");

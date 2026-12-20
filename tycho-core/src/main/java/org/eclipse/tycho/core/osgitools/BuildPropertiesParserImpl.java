@@ -30,6 +30,7 @@ import javax.inject.Named;
 import javax.inject.Singleton;
 
 import org.apache.maven.execution.MavenSession;
+import org.apache.maven.plugin.LegacySupport;
 import org.apache.maven.project.MavenProject;
 import org.eclipse.sisu.PreDestroy;
 import org.eclipse.tycho.BuildProperties;
@@ -38,7 +39,6 @@ import org.eclipse.tycho.Interpolator;
 import org.eclipse.tycho.ReactorProject;
 import org.eclipse.tycho.core.BuildPropertiesImpl;
 import org.eclipse.tycho.core.maven.TychoInterpolator;
-import org.eclipse.tycho.helper.LegacyMavenSessionScope;
 
 @Named
 @Singleton
@@ -47,7 +47,7 @@ public class BuildPropertiesParserImpl implements BuildPropertiesParser {
     private final Map<String, BuildPropertiesImpl> cache = new HashMap<>();
 
     @Inject
-    LegacyMavenSessionScope sessionScope;
+    LegacySupport legacySupport;
 
     @Override
     public BuildProperties parse(ReactorProject project) {
@@ -56,7 +56,7 @@ public class BuildPropertiesParserImpl implements BuildPropertiesParser {
             if (mavenProject != null) {
                 MavenSession session = project.adapt(MavenSession.class);
                 if (session == null) {
-                    session = sessionScope.currentSession();
+                    session = legacySupport.getSession();
                 }
                 if (session != null) {
                     return new TychoInterpolator(session, mavenProject);
@@ -70,7 +70,7 @@ public class BuildPropertiesParserImpl implements BuildPropertiesParser {
     public BuildProperties parse(File baseDir, Interpolator interpolator) {
         if (interpolator == null) {
             return get(baseDir, () -> {
-                MavenSession session = sessionScope.currentSession();
+                MavenSession session = legacySupport.getSession();
                 if (session != null) {
                     MavenProject currentProject = session.getCurrentProject();
                     if (currentProject != null) {

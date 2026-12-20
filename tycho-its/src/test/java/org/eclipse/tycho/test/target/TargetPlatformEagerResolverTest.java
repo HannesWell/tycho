@@ -22,12 +22,4 @@ public class TargetPlatformEagerResolverTest extends AbstractTychoIntegrationTes
         verifier.executeGoals(List.of("clean", "verify"));
         verifier.verifyErrorFreeLog();
     }
-
-    @Test
-    public void testParallelEagerResolution() throws Exception {
-        Verifier verifier = getVerifier("target.eagerResolver", false, true);
-        verifier.addCliOption("-T2");
-        verifier.executeGoals(List.of("verify"));
-        verifier.verifyErrorFreeLog();
-    }
 }

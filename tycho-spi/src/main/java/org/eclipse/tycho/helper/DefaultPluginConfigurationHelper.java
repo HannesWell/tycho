@@ -26,7 +26,7 @@ import javax.inject.Inject;
 import javax.inject.Named;
 
 import org.apache.maven.execution.MavenSession;
-import org.apache.maven.execution.MojoExecutionEvent;
+import org.apache.maven.plugin.LegacySupport;
 import org.apache.maven.plugin.Mojo;
 import org.apache.maven.plugin.MojoExecution;
 import org.apache.maven.plugin.PluginParameterExpressionEvaluator;
@@ -49,17 +49,18 @@ public class DefaultPluginConfigurationHelper implements PluginConfigurationHelp
     ProjectHelper projectHelper;
 
     @Inject
-    LegacyMavenSessionScope sessionScope;
+    LegacySupport legacySupport;
 
     private Map<URL, PluginDescriptor> descriptorCache = new ConcurrentHashMap<>();
 
     public Configuration getConfiguration() {
-        MojoExecutionEvent event = MojoExecutionHelper.getExecutionEvent();
-        MojoExecution execution = event == null ? null : event.getExecution();
+        MojoExecution execution = MojoExecutionHelper.getExecution().orElse(null);
+        TypeAwareExpressionEvaluator evaluator = getEvaluator(legacySupport.getSession(), execution);
         if (execution == null) {
-            return new Configuration(null, null);
+            return new Configuration(null, evaluator);
         }
-        return new Configuration(execution.getConfiguration(), getEvaluator(event.getSession(), execution));
+        Xpp3Dom configuration = execution.getConfiguration();
+        return new Configuration(configuration, evaluator);
     }
 
     private TypeAwareExpressionEvaluator getEvaluator(MavenSession mavenSession, MojoExecution execution) {
@@ -70,28 +71,24 @@ public class DefaultPluginConfigurationHelper implements PluginConfigurationHelp
     }
 
     public Configuration getConfiguration(Xpp3Dom configuration) {
-        return new Configuration(configuration, getEvaluator(sessionScope.currentSession(), null));
+        return new Configuration(configuration, getEvaluator(legacySupport.getSession(), null));
     }
 
     public Configuration getConfiguration(String pluginGroupId, String pluginArtifactId, String goal,
             MavenProject project, MavenSession mavenSession) {
-        Xpp3Dom configuration = projectHelper.getPluginConfiguration(pluginGroupId, pluginArtifactId, goal, project,
-                mavenSession);
-        MavenProject previous = mavenSession.getCurrentProject();
-        try {
-            // Maven's evaluator captures the current project when constructed.
-            mavenSession.setCurrentProject(project);
-            return new Configuration(configuration, getEvaluator(mavenSession, null));
-        } finally {
-            mavenSession.setCurrentProject(previous);
-        }
+        return new Configuration(
+                projectHelper.getPluginConfiguration(pluginGroupId, pluginArtifactId, goal, project, mavenSession),
+                getEvaluator(mavenSession, null));
     }
 
     public <M extends Mojo> Configuration getConfiguration(Class<M> mojo) {
-        MavenSession currentSession = sessionScope.currentSession();
-        MavenProject currentProject = currentSession == null ? null : currentSession.getCurrentProject();
+        MavenSession currentSession = legacySupport.getSession();
+        if (currentSession == null) {
+            return getConfiguration((Xpp3Dom) null);
+        }
+        MavenProject currentProject = currentSession.getCurrentProject();
         if (currentProject == null) {
-            return new Configuration(null, null);
+            return getConfiguration((Xpp3Dom) null);
         }
         return getConfiguration(mojo, currentProject, currentSession);
     }
@@ -115,8 +112,10 @@ public class DefaultPluginConfigurationHelper implements PluginConfigurationHelp
         }
         for (MojoDescriptor mojoDescriptor : pluginDescriptor.getMojos()) {
             if (mojo.getName().equals(mojoDescriptor.getImplementation())) {
-                return getConfiguration(pluginDescriptor.getGroupId(), pluginDescriptor.getArtifactId(),
-                        mojoDescriptor.getGoal(), project, mavenSession);
+                Xpp3Dom configuration = projectHelper.getPluginConfiguration(pluginDescriptor.getGroupId(),
+                        pluginDescriptor.getArtifactId(), mojoDescriptor.getGoal(), project, mavenSession);
+                return getConfiguration(configuration);
+
             }
         }
         throw new IllegalArgumentException("can't find mojo " + mojo.getName()

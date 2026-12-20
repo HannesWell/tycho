@@ -20,10 +20,10 @@ import javax.inject.Inject;
 import javax.inject.Named;
 import javax.inject.Singleton;
 
+import org.apache.maven.plugin.LegacySupport;
 import org.eclipse.aether.artifact.Artifact;
 import org.eclipse.aether.repository.WorkspaceReader;
 import org.eclipse.aether.repository.WorkspaceRepository;
-import org.eclipse.tycho.helper.LegacyMavenSessionScope;
 import org.eclipse.tycho.targetplatform.TargetPlatformArtifactResolver;
 import org.eclipse.tycho.targetplatform.TargetResolveException;
 
@@ -39,7 +39,7 @@ public class TargetPlatformWorkspaceReader implements WorkspaceReader {
     @Inject
     private TargetPlatformArtifactResolver platformArtifactResolver;
     @Inject
-    private LegacyMavenSessionScope sessionScope;
+    private LegacySupport legacySupport;
     private WorkspaceRepository repository;
 
     public TargetPlatformWorkspaceReader() {
@@ -57,7 +57,7 @@ public class TargetPlatformWorkspaceReader implements WorkspaceReader {
             try {
                 Optional<File> targetFile = platformArtifactResolver.getReactorTargetFile(artifact.getGroupId(),
                         artifact.getArtifactId(), artifact.getVersion(), artifact.getClassifier(),
-                        sessionScope.currentSession());
+                        legacySupport.getSession());
                 return targetFile.orElse(null);
             } catch (TargetResolveException e) {
                 // something went wrong, so we can't find the requested artifact here...

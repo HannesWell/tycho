@@ -54,13 +54,14 @@ import org.osgi.framework.Filter;
 public abstract class AbstractTychoProject implements TychoProject {
 
     private static final String CTX_OSGI_BUNDLE_BASENAME = TychoConstants.CTX_BASENAME + "/tychoProject";
+    private static final String CTX_MAVEN_SESSION = CTX_OSGI_BUNDLE_BASENAME + "/mavenSession";
     private static final String CTX_MAVEN_PROJECT = CTX_OSGI_BUNDLE_BASENAME + "/mavenProject";
     private static final String CTX_INITIAL_MAVEN_DEPENDENCIES = CTX_OSGI_BUNDLE_BASENAME + "/initialDependencies";
 
     @Inject
     protected MavenDependenciesResolver projectDependenciesResolver;
     @Inject
-    protected Provider<MavenSession> mavenSessionProvider;
+    private Provider<MavenSession> mavenSessionProvider;
 
     @Inject
     protected TychoProjectManager projectManager;
@@ -125,7 +126,8 @@ public abstract class AbstractTychoProject implements TychoProject {
     }
 
     public void setupProject(MavenSession session, MavenProject project) {
-        ReactorProject reactorProject = DefaultReactorProject.adapt(project, session);
+        ReactorProject reactorProject = DefaultReactorProject.adapt(project);
+        reactorProject.setContextValue(CTX_MAVEN_SESSION, session);
         reactorProject.setContextValue(CTX_MAVEN_PROJECT, project);
         reactorProject.setContextValue(CTX_INITIAL_MAVEN_DEPENDENCIES,
                 List.copyOf(collectInitial(project, new HashMap<>()).values()));
@@ -277,10 +279,10 @@ public abstract class AbstractTychoProject implements TychoProject {
     }
 
     protected MavenSession getMavenSession(ReactorProject reactorProject) {
-        MavenSession mavenSession = reactorProject.adapt(MavenSession.class);
+        MavenSession mavenSession = (MavenSession) reactorProject.getContextValue(CTX_MAVEN_SESSION);
         if (mavenSession == null) {
             return Objects.requireNonNull(mavenSessionProvider.get(),
-                    "No Maven session available for " + reactorProject);
+                    "Project not setup correctly, neither context nor adaption works here!");
         }
         return mavenSession;
     }

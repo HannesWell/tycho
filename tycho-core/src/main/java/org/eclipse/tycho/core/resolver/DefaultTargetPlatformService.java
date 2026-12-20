@@ -27,6 +27,7 @@ import javax.inject.Singleton;
 
 import org.apache.maven.artifact.Artifact;
 import org.apache.maven.execution.MavenSession;
+import org.apache.maven.plugin.LegacySupport;
 import org.apache.maven.project.MavenProject;
 import org.codehaus.plexus.logging.Logger;
 import org.eclipse.equinox.p2.core.IProvisioningAgent;
@@ -44,7 +45,6 @@ import org.eclipse.tycho.TychoConstants;
 import org.eclipse.tycho.core.DependencyResolver;
 import org.eclipse.tycho.core.osgitools.DefaultReactorProject;
 import org.eclipse.tycho.core.resolver.target.SupplierMetadataRepository;
-import org.eclipse.tycho.helper.LegacyMavenSessionScope;
 import org.eclipse.tycho.p2.repository.GAV;
 import org.eclipse.tycho.p2.repository.PublishingRepository;
 import org.eclipse.tycho.p2.target.facade.PomDependencyCollector;
@@ -60,7 +60,7 @@ public class DefaultTargetPlatformService implements TargetPlatformService {
     private Logger logger;
 
     @Inject
-    private LegacyMavenSessionScope sessionScope;
+    private LegacySupport legacySupport;
 
     @Inject
     @Named("p2")
@@ -77,7 +77,7 @@ public class DefaultTargetPlatformService implements TargetPlatformService {
 
     @Override
     public Optional<TargetPlatform> getTargetPlatform() throws DependencyResolutionException {
-        MavenSession session = sessionScope.currentSession();
+        MavenSession session = legacySupport.getSession();
         if (session == null) {
             return Optional.empty();
         }
