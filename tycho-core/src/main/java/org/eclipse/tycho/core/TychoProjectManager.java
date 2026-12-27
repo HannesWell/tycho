@@ -32,7 +32,6 @@ import javax.inject.Named;
 import org.apache.maven.SessionScoped;
 import org.apache.maven.artifact.Artifact;
 import org.apache.maven.execution.MavenSession;
-import org.apache.maven.plugin.LegacySupport;
 import org.apache.maven.project.MavenProject;
 import org.apache.maven.project.artifact.ProjectArtifact;
 import org.apache.maven.toolchain.ToolchainManager;
@@ -93,9 +92,6 @@ public class TychoProjectManager {
 
     @Inject
     DefaultTargetPlatformConfigurationReader configurationReader;
-
-    @Inject
-    LegacySupport legacySupport;
 
     @Inject
     Logger logger;
@@ -266,8 +262,7 @@ public class TychoProjectManager {
     }
 
     private MavenSession getMavenSession() {
-        MavenSession session = legacySupport.getSession();
-        return session != null ? session : mavenSession;
+        return mavenSession;
     }
 
     public Optional<Processor> getBndTychoProject(MavenProject project) {

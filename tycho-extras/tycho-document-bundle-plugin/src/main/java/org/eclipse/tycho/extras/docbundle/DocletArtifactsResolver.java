@@ -18,12 +18,12 @@ import java.util.Set;
 
 import javax.inject.Inject;
 import javax.inject.Named;
+import javax.inject.Provider;
 import javax.inject.Singleton;
 
 import org.apache.maven.RepositoryUtils;
 import org.apache.maven.execution.MavenSession;
 import org.apache.maven.model.Dependency;
-import org.apache.maven.plugin.LegacySupport;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.project.MavenProject;
 import org.eclipse.aether.RepositorySystem;
@@ -37,75 +37,70 @@ import org.eclipse.aether.resolution.DependencyResult;
 @Singleton
 public class DocletArtifactsResolver {
 
-    @Inject
-    private RepositorySystem repositorySystem;
+	private RepositorySystem repositorySystem;
 
-    @Inject
-    private LegacySupport legacySupport;
+	private Provider<MavenSession> mavenSession;
 
-    public DocletArtifactsResolver() {
-        // needed for plexus
-    }
+	@Inject
+	DocletArtifactsResolver(RepositorySystem repositorySystem, Provider<MavenSession> mavenSession) {
+		this.repositorySystem = repositorySystem;
+		this.mavenSession = mavenSession;
+	}
 
-    DocletArtifactsResolver(RepositorySystem repositorySystem, LegacySupport legacySupport) {
-        this.repositorySystem = repositorySystem;
-        this.legacySupport = legacySupport;
-    }
+	/**
+	 * Resolves the dependencies and returns a list of paths to the dependency jar
+	 * files.
+	 * 
+	 * @param dependencies the Dependencies to be resolved
+	 * @return the paths to the jar files
+	 * @throws MojoExecutionException if one of the specified depenencies could not
+	 *                                be resolved
+	 */
+	public Set<String> resolveArtifacts(List<Dependency> dependencies) throws MojoExecutionException {
+		Set<String> files = new LinkedHashSet<>();
 
-    /**
-     * Resolves the dependencies and returns a list of paths to the dependency jar files.
-     * 
-     * @param dependencies
-     *            the Dependencies to be resolved
-     * @return the paths to the jar files
-     * @throws MojoExecutionException
-     *             if one of the specified depenencies could not be resolved
-     */
-    public Set<String> resolveArtifacts(List<Dependency> dependencies) throws MojoExecutionException {
-        Set<String> files = new LinkedHashSet<>();
+		if (dependencies == null || dependencies.isEmpty()) {
+			return files;
+		}
 
-        if (dependencies == null || dependencies.isEmpty()) {
-            return files;
-        }
+		MavenSession session = mavenSession.get();
+		MavenProject project = session.getCurrentProject();
 
-        MavenSession session = legacySupport.getSession();
-        MavenProject project = session.getCurrentProject();
+		for (Dependency dependency : dependencies) {
+			String classifier = dependency.getClassifier();
+			String extension = dependency.getType() != null ? dependency.getType() : "jar";
+			org.eclipse.aether.artifact.Artifact aetherArtifact;
+			if (classifier != null && !classifier.isEmpty()) {
+				aetherArtifact = new DefaultArtifact(dependency.getGroupId(), dependency.getArtifactId(), classifier,
+						extension, dependency.getVersion());
+			} else {
+				aetherArtifact = new DefaultArtifact(dependency.getGroupId(), dependency.getArtifactId(), null,
+						extension, dependency.getVersion());
+			}
 
-        for (Dependency dependency : dependencies) {
-            String classifier = dependency.getClassifier();
-            String extension = dependency.getType() != null ? dependency.getType() : "jar";
-            org.eclipse.aether.artifact.Artifact aetherArtifact;
-            if (classifier != null && !classifier.isEmpty()) {
-                aetherArtifact = new DefaultArtifact(dependency.getGroupId(), 
-                        dependency.getArtifactId(), classifier, extension, 
-                        dependency.getVersion());
-            } else {
-                aetherArtifact = new DefaultArtifact(dependency.getGroupId(), 
-                        dependency.getArtifactId(), null, extension, 
-                        dependency.getVersion());
-            }
-            
-            CollectRequest collectRequest = new CollectRequest();
-            collectRequest.setRoot(new org.eclipse.aether.graph.Dependency(aetherArtifact, null));
-            collectRequest.setRepositories(RepositoryUtils.toRepos(project.getPluginArtifactRepositories()));
-            
-            DependencyRequest dependencyRequest = new DependencyRequest(collectRequest, null);
-            
-            try {
-                DependencyResult result = repositorySystem.resolveDependencies(session.getRepositorySession(), dependencyRequest);
-                for (var ar : result.getArtifactResults()) {
-                    if (ar.isResolved()) {
-                        org.eclipse.aether.artifact.Artifact resolved = ar.getArtifact();
-                        if (resolved != null && resolved.getFile() != null) {
-                            files.add(resolved.getFile().getAbsolutePath());
-                        }
-                    }
-                }
-            } catch (DependencyResolutionException e) {
-                throw new MojoExecutionException("Failed to resolve doclet artifact " + dependency.getManagementKey(), e);
-            }
-        }
+			CollectRequest collectRequest = new CollectRequest();
+			collectRequest.setRoot(new org.eclipse.aether.graph.Dependency(aetherArtifact, null));
+			collectRequest.setRepositories(RepositoryUtils.toRepos(project.getPluginArtifactRepositories()));
 
-        return files;
-    }
+			DependencyRequest dependencyRequest = new DependencyRequest(collectRequest, null);
+
+			try {
+				DependencyResult result = repositorySystem.resolveDependencies(session.getRepositorySession(),
+						dependencyRequest);
+				for (var ar : result.getArtifactResults()) {
+					if (ar.isResolved()) {
+						org.eclipse.aether.artifact.Artifact resolved = ar.getArtifact();
+						if (resolved != null && resolved.getFile() != null) {
+							files.add(resolved.getFile().getAbsolutePath());
+						}
+					}
+				}
+			} catch (DependencyResolutionException e) {
+				throw new MojoExecutionException("Failed to resolve doclet artifact " + dependency.getManagementKey(),
+						e);
+			}
+		}
+
+		return files;
+	}
 }

@@ -23,11 +23,11 @@ import java.util.Optional;
 
 import javax.inject.Inject;
 import javax.inject.Named;
+import javax.inject.Provider;
 import javax.inject.Singleton;
 
 import org.apache.maven.artifact.Artifact;
 import org.apache.maven.execution.MavenSession;
-import org.apache.maven.plugin.LegacySupport;
 import org.apache.maven.project.MavenProject;
 import org.codehaus.plexus.logging.Logger;
 import org.eclipse.equinox.p2.core.IProvisioningAgent;
@@ -60,7 +60,7 @@ public class DefaultTargetPlatformService implements TargetPlatformService {
     private Logger logger;
 
     @Inject
-    private LegacySupport legacySupport;
+    private Provider<MavenSession> mavenSession;
 
     @Inject
     @Named("p2")
@@ -77,7 +77,7 @@ public class DefaultTargetPlatformService implements TargetPlatformService {
 
     @Override
     public Optional<TargetPlatform> getTargetPlatform() throws DependencyResolutionException {
-        MavenSession session = legacySupport.getSession();
+        MavenSession session = mavenSession.get();
         if (session == null) {
             return Optional.empty();
         }

@@ -17,7 +17,6 @@ import java.util.Date;
 import java.util.List;
 
 import org.apache.maven.execution.MavenSession;
-import org.apache.maven.plugin.LegacySupport;
 import org.apache.maven.plugin.testing.stubs.StubArtifactRepository;
 import org.apache.maven.session.scope.internal.SessionScope;
 import org.apache.maven.settings.Settings;
@@ -70,7 +69,7 @@ public class TychoPlexusExtension extends PlexusExtension {
         SessionScope sessionScope = container.lookup(SessionScope.class);
         sessionScope.enter();
         sessionScope.seed(MavenSession.class, mavenSession);
-        container.lookup(LegacySupport.class).setSession(mavenSession);
+        container.addComponent(mavenSession, MavenSession.class, null);
         // if possible, init the service factory and loading of services
         Collection<EquinoxServiceFactory> coreFactory = container.lookupList(EquinoxServiceFactory.class);
         for (EquinoxServiceFactory factory : coreFactory) {

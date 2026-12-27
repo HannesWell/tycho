@@ -24,9 +24,9 @@ import java.util.stream.Collectors;
 
 import javax.inject.Inject;
 import javax.inject.Named;
+import javax.inject.Provider;
 
 import org.apache.maven.execution.MavenSession;
-import org.apache.maven.plugin.LegacySupport;
 import org.apache.maven.plugin.Mojo;
 import org.apache.maven.plugin.MojoExecution;
 import org.apache.maven.plugin.PluginParameterExpressionEvaluator;
@@ -49,13 +49,13 @@ public class DefaultPluginConfigurationHelper implements PluginConfigurationHelp
     ProjectHelper projectHelper;
 
     @Inject
-    LegacySupport legacySupport;
+    private Provider<MavenSession> mavenSession;
 
     private Map<URL, PluginDescriptor> descriptorCache = new ConcurrentHashMap<>();
 
     public Configuration getConfiguration() {
         MojoExecution execution = MojoExecutionHelper.getExecution().orElse(null);
-        TypeAwareExpressionEvaluator evaluator = getEvaluator(legacySupport.getSession(), execution);
+        TypeAwareExpressionEvaluator evaluator = getEvaluator(mavenSession.get(), execution);
         if (execution == null) {
             return new Configuration(null, evaluator);
         }
@@ -71,7 +71,7 @@ public class DefaultPluginConfigurationHelper implements PluginConfigurationHelp
     }
 
     public Configuration getConfiguration(Xpp3Dom configuration) {
-        return new Configuration(configuration, getEvaluator(legacySupport.getSession(), null));
+        return new Configuration(configuration, getEvaluator(mavenSession.get(), null));
     }
 
     public Configuration getConfiguration(String pluginGroupId, String pluginArtifactId, String goal,
@@ -82,7 +82,7 @@ public class DefaultPluginConfigurationHelper implements PluginConfigurationHelp
     }
 
     public <M extends Mojo> Configuration getConfiguration(Class<M> mojo) {
-        MavenSession currentSession = legacySupport.getSession();
+        MavenSession currentSession = mavenSession.get();
         if (currentSession == null) {
             return getConfiguration((Xpp3Dom) null);
         }

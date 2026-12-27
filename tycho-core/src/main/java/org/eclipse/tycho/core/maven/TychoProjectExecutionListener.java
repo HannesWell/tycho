@@ -24,6 +24,7 @@ import java.util.stream.Collectors;
 
 import javax.inject.Inject;
 import javax.inject.Named;
+import javax.inject.Provider;
 import javax.inject.Singleton;
 
 import org.apache.maven.execution.MavenSession;
@@ -31,7 +32,6 @@ import org.apache.maven.execution.ProjectExecutionEvent;
 import org.apache.maven.execution.ProjectExecutionListener;
 import org.apache.maven.lifecycle.LifecycleExecutionException;
 import org.apache.maven.model.io.ModelWriter;
-import org.apache.maven.plugin.LegacySupport;
 import org.apache.maven.plugin.MojoExecution;
 import org.apache.maven.plugin.descriptor.MojoDescriptor;
 import org.apache.maven.project.MavenProject;
@@ -64,7 +64,7 @@ public class TychoProjectExecutionListener implements ProjectExecutionListener {
     private ModelWriter modelWriter;
 
     @Inject
-    private LegacySupport legacySupport;
+    private Provider<MavenSession> mavenSession;
 
     private Set<MavenProject> finished = ConcurrentHashMap.newKeySet();
 
@@ -106,9 +106,7 @@ public class TychoProjectExecutionListener implements ProjectExecutionListener {
             return;
         }
         MavenSession mavenSession = event.getSession();
-        MavenSession oldSession = legacySupport.getSession();
         try {
-            legacySupport.setSession(mavenSession);
             //FIXME should return tycho project!
             try {
                 resolver.resolveProject(mavenSession, mavenProject);
@@ -129,7 +127,7 @@ public class TychoProjectExecutionListener implements ProjectExecutionListener {
             TychoProject tychoProject = projectManager.getTychoProject(mavenProject).orElse(null);
             if (tychoProject != null) {
                 try {
-                    Set<MavenProject> unfinished = checkBuildState(tychoProject, mavenProject);
+                    Set<MavenProject> unfinished = checkBuildState(tychoProject, mavenProject, mavenSession);
                     if (unfinished.size() > 0) {
                         logger.warn("The following implicit projects are not referenced: " + System.lineSeparator()
                                 + unfinished.stream().map(MavenProject::getId)
@@ -140,7 +138,7 @@ public class TychoProjectExecutionListener implements ProjectExecutionListener {
                 }
             }
         } finally {
-            legacySupport.setSession(oldSession);
+            // nothing to do anymore
         }
         if (TychoMavenLifecycleParticipant.DUMP_DATA) {
             try {
@@ -151,7 +149,8 @@ public class TychoProjectExecutionListener implements ProjectExecutionListener {
         }
     }
 
-    private Set<MavenProject> checkBuildState(TychoProject tychoProject, MavenProject project) throws CoreException {
+    private Set<MavenProject> checkBuildState(TychoProject tychoProject, MavenProject project, MavenSession session)
+            throws CoreException {
         ReactorProject reactorProject = DefaultReactorProject.adapt(project);
         DependencyArtifacts artifacts = tychoProject.getDependencyArtifacts(reactorProject);
         Set<MavenProject> unfinishedProjects = new HashSet<>();
@@ -160,8 +159,7 @@ public class TychoProjectExecutionListener implements ProjectExecutionListener {
             if (artifactMavenProject != null && project != artifactMavenProject
                     && !finished.contains(artifactMavenProject)) {
                 unfinishedProjects.add(artifactMavenProject);
-                Collection<IInstallableUnit> projectUnits = generator.getInstallableUnits(project,
-                        legacySupport.getSession(), false);
+                Collection<IInstallableUnit> projectUnits = generator.getInstallableUnits(project, session, false);
                 ArtifactKey key = tychoProject.getArtifactKey(reactorProject);
                 ArtifactDescriptor root = new DefaultArtifactDescriptor(key, project.getBasedir(), reactorProject, null,
                         projectUnits);

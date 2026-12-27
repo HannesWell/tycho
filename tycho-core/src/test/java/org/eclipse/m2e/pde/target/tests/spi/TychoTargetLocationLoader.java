@@ -34,7 +34,6 @@ import org.apache.maven.artifact.repository.layout.DefaultRepositoryLayout;
 import org.apache.maven.execution.DefaultMavenExecutionRequest;
 import org.apache.maven.execution.DefaultMavenExecutionResult;
 import org.apache.maven.execution.MavenSession;
-import org.apache.maven.plugin.LegacySupport;
 import org.apache.maven.plugin.testing.stubs.StubArtifactRepository;
 import org.apache.maven.repository.internal.MavenRepositorySystemUtils;
 import org.apache.maven.session.scope.internal.SessionScope;
@@ -266,7 +265,6 @@ public class TychoTargetLocationLoader implements TargetLocationLoader {
             ContainerConfiguration configuration = new DefaultContainerConfiguration().setName("target-location")
                     .setAutoWiring(true).setClassPathScanning(PlexusConstants.SCANNING_INDEX).setJSR250Lifecycle(true);
             PlexusContainer container = new DefaultPlexusContainer(configuration);
-            LegacySupport legacySupport = container.lookup(LegacySupport.class);
             @SuppressWarnings("deprecation")
             ArtifactRepository localRepository = new StubArtifactRepository(
                     new File(tempDir, ".m2/repository").getAbsolutePath()) {
@@ -306,7 +304,6 @@ public class TychoTargetLocationLoader implements TargetLocationLoader {
             mavenSession.setProjects(Collections.emptyList());
             sessionScope.enter();
             sessionScope.seed(MavenSession.class, mavenSession);
-            legacySupport.setSession(mavenSession);
             return container;
         }
 

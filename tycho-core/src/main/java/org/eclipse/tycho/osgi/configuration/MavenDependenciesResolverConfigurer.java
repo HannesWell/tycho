@@ -24,6 +24,7 @@ import java.util.stream.Stream;
 
 import javax.inject.Inject;
 import javax.inject.Named;
+import javax.inject.Provider;
 import javax.inject.Singleton;
 
 import org.apache.maven.RepositoryUtils;
@@ -32,7 +33,6 @@ import org.apache.maven.execution.MavenSession;
 import org.apache.maven.model.Model;
 import org.apache.maven.model.Parent;
 import org.apache.maven.model.io.xpp3.MavenXpp3Reader;
-import org.apache.maven.plugin.LegacySupport;
 import org.apache.maven.project.MavenProject;
 import org.apache.maven.project.RepositorySessionDecorator;
 import org.codehaus.plexus.logging.Logger;
@@ -64,7 +64,7 @@ public class MavenDependenciesResolverConfigurer implements MavenDependenciesRes
     private Logger logger;
 
     @Inject
-    private LegacySupport context;
+    private Provider<MavenSession> mavenSession;
 
     @Inject
     private RepositorySystem repositorySystem;
@@ -76,7 +76,7 @@ public class MavenDependenciesResolverConfigurer implements MavenDependenciesRes
     public Collection<?> resolve(String groupId, String artifactId, String version, String packaging, String classifier,
             Collection<String> scopes, int depth, Collection<MavenArtifactRepositoryReference> additionalRepositories,
             Object session) throws org.eclipse.tycho.core.DependencyResolutionException {
-        
+
         String extension = packaging != null ? packaging : "jar";
         org.eclipse.aether.artifact.Artifact aetherArtifact;
         if (classifier != null && !classifier.isEmpty()) {
@@ -85,39 +85,40 @@ public class MavenDependenciesResolverConfigurer implements MavenDependenciesRes
             aetherArtifact = new DefaultArtifact(groupId, artifactId, null, extension, version);
         }
         logger.debug("Resolving " + aetherArtifact);
-        
+
         MavenSession mavenSession = getMavenSession(session);
         MavenProject project = mavenSession.getCurrentProject();
         RepositorySystemSession repositorySession = getRepositorySession(project, mavenSession);
-        
+
         // apply mirrors, proxies and authentication of the session, as the resolver
         // does not do so for repositories passed directly in requests
         List<RemoteRepository> repositories = repositorySystem.newResolutionRepositories(repositorySession,
                 getEffectiveRepositories(project, additionalRepositories));
-        
+
         try {
             if (depth == 0) {
                 // Only resolve the root artifact without dependencies
                 ArtifactRequest artifactRequest = new ArtifactRequest(aetherArtifact, repositories, null);
-                org.eclipse.aether.resolution.ArtifactResult result = repositorySystem.resolveArtifact(repositorySession, artifactRequest);
+                org.eclipse.aether.resolution.ArtifactResult result = repositorySystem
+                        .resolveArtifact(repositorySession, artifactRequest);
                 Artifact mavenArtifact = RepositoryUtils.toArtifact(result.getArtifact());
                 if (mavenArtifact != null && mavenArtifact.getFile() != null) {
                     return List.of(new MavenArtifactFacade(mavenArtifact));
                 }
                 return List.of();
             }
-            
+
             // Collect and resolve dependencies
             CollectRequest collectRequest = new CollectRequest();
             collectRequest.setRoot(new Dependency(aetherArtifact, null));
             collectRequest.setRepositories(repositories);
-            
+
             CollectResult collectResult = repositorySystem.collectDependencies(repositorySession, collectRequest);
             DependencyNode rootNode = collectResult.getRoot();
-            
+
             final int maxDepth = depth;
             final Collection<String> effectiveScopes = scopes;
-            
+
             DependencyRequest dependencyRequest = new DependencyRequest(collectRequest, (node, parents) -> {
                 // Filter by depth (parents list size represents the depth)
                 if (parents.size() >= maxDepth) {
@@ -135,9 +136,10 @@ public class MavenDependenciesResolverConfigurer implements MavenDependenciesRes
                 return true;
             });
             dependencyRequest.setRoot(rootNode);
-            
-            DependencyResult dependencyResult = repositorySystem.resolveDependencies(repositorySession, dependencyRequest);
-            
+
+            DependencyResult dependencyResult = repositorySystem.resolveDependencies(repositorySession,
+                    dependencyRequest);
+
             List<Object> result = new ArrayList<>();
             for (org.eclipse.aether.resolution.ArtifactResult ar : dependencyResult.getArtifactResults()) {
                 if (ar.isResolved()) {
@@ -159,9 +161,10 @@ public class MavenDependenciesResolverConfigurer implements MavenDependenciesRes
                 }
             }
             return result;
-            
+
         } catch (ArtifactResolutionException | DependencyCollectionException | DependencyResolutionException e) {
-            throw new org.eclipse.tycho.core.DependencyResolutionException("resolving " + aetherArtifact + " failed!", List.of(e));
+            throw new org.eclipse.tycho.core.DependencyResolutionException("resolving " + aetherArtifact + " failed!",
+                    List.of(e));
         }
     }
 
@@ -181,20 +184,22 @@ public class MavenDependenciesResolverConfigurer implements MavenDependenciesRes
         List<RemoteRepository> repositories = new ArrayList<>();
         if (project == null) {
             // Use Maven Central as default
-            repositories.add(new RemoteRepository.Builder("central", "default", "https://repo.maven.apache.org/maven2/").build());
+            repositories.add(new RemoteRepository.Builder("central", "default", "https://repo.maven.apache.org/maven2/")
+                    .build());
         } else {
             List<RemoteRepository> projectRepos = project.getRemoteProjectRepositories();
             if (projectRepos != null) {
                 repositories.addAll(projectRepos);
             }
         }
-        
+
         if (additionalRepositories != null && !additionalRepositories.isEmpty()) {
             for (MavenArtifactRepositoryReference reference : additionalRepositories) {
-                repositories.add(new RemoteRepository.Builder(reference.getId(), "default", reference.getUrl()).build());
+                repositories
+                        .add(new RemoteRepository.Builder(reference.getId(), "default", reference.getUrl()).build());
             }
         }
-        
+
         return repositories;
     }
 
@@ -220,7 +225,7 @@ public class MavenDependenciesResolverConfigurer implements MavenDependenciesRes
     protected MavenSession getMavenSession(Object session) {
         return session instanceof MavenSession mavenSession //
                 ? mavenSession
-                : Objects.requireNonNull(context.getSession(),
+                : Objects.requireNonNull(mavenSession.get(),
                         "Can't acquire maven session from context, called outside maven thread context?");
     }
 

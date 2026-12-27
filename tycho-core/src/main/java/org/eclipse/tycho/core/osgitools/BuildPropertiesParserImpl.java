@@ -27,10 +27,10 @@ import java.util.stream.Collectors;
 
 import javax.inject.Inject;
 import javax.inject.Named;
+import javax.inject.Provider;
 import javax.inject.Singleton;
 
 import org.apache.maven.execution.MavenSession;
-import org.apache.maven.plugin.LegacySupport;
 import org.apache.maven.project.MavenProject;
 import org.eclipse.sisu.PreDestroy;
 import org.eclipse.tycho.BuildProperties;
@@ -47,14 +47,14 @@ public class BuildPropertiesParserImpl implements BuildPropertiesParser {
     private final Map<String, BuildPropertiesImpl> cache = new HashMap<>();
 
     @Inject
-    LegacySupport legacySupport;
+    private Provider<MavenSession> mavenSession;
 
     @Override
     public BuildProperties parse(ReactorProject project) {
         MavenProject mavenProject = project.adapt(MavenProject.class);
         return get(project.getBasedir(), () -> {
             if (mavenProject != null) {
-                MavenSession session = legacySupport.getSession();
+                MavenSession session = mavenSession.get();
                 if (session != null) {
                     return new TychoInterpolator(session, mavenProject);
                 }
@@ -67,7 +67,7 @@ public class BuildPropertiesParserImpl implements BuildPropertiesParser {
     public BuildProperties parse(File baseDir, Interpolator interpolator) {
         if (interpolator == null) {
             return get(baseDir, () -> {
-                MavenSession session = legacySupport.getSession();
+                MavenSession session = mavenSession.get();
                 if (session != null) {
                     MavenProject currentProject = session.getCurrentProject();
                     if (currentProject != null) {
