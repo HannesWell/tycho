@@ -45,7 +45,6 @@ import org.eclipse.tycho.IRepositoryIdManager;
 import org.eclipse.tycho.MavenRepositoryLocation;
 import org.eclipse.tycho.MavenRepositorySettings;
 import org.eclipse.tycho.MavenRepositorySettings.Credentials;
-import org.eclipse.tycho.helper.MavenSessionTool;
 import org.eclipse.tycho.p2maven.helper.ProxyHelper;
 import org.eclipse.tycho.p2maven.repository.P2ArtifactRepositoryLayout;
 
@@ -207,7 +206,7 @@ public class MavenAuthenticator extends Authenticator {
 
 	private synchronized List<MavenRepositoryLocation> getRepositoryLocations() {
 		if (repositoryLocations == null) {
-			MavenSession session = MavenSessionTool.getSession(mavenSession);
+			MavenSession session = mavenSession.get();
 			if (session == null) {
 				return List.of();
 			} else {

@@ -41,7 +41,6 @@ import org.eclipse.aether.resolution.ArtifactResolutionException;
 import org.eclipse.aether.resolution.ArtifactResult;
 import org.eclipse.sisu.equinox.embedder.EmbeddedEquinox;
 import org.eclipse.sisu.equinox.embedder.EquinoxLifecycleListener;
-import org.eclipse.tycho.helper.MavenSessionTool;
 import org.osgi.service.url.AbstractURLStreamHandlerService;
 import org.osgi.service.url.URLConstants;
 import org.osgi.service.url.URLStreamHandlerService;
@@ -77,11 +76,7 @@ public class MavenURLStreamHandlerService extends AbstractURLStreamHandlerServic
 
 	@Override
 	public URLConnection openConnection(URL url) throws IOException {
-		MavenSession session = MavenSessionTool.getSession(mavenSession);
-		if (session == null) {
-			throw new IOException("Can't open " + url + " outside of a Maven build");
-		}
-		return new MavenURLConnection(url, session, repositorySystem, artifactHandlerManager, logger);
+		return new MavenURLConnection(url, mavenSession.get(), repositorySystem, artifactHandlerManager, logger);
 	}
 
 	private static final class MavenURLConnection extends URLConnection {

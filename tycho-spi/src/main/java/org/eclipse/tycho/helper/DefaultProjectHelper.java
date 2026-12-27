@@ -105,7 +105,7 @@ public class DefaultProjectHelper implements ProjectHelper {
     }
 
     public Xpp3Dom getPluginConfiguration(String pluginGroupId, String pluginArtifactId, String goal) {
-        MavenSession currentSession = MavenSessionTool.getSession(mavenSession);
+        MavenSession currentSession = mavenSession.get();
         if (currentSession == null) {
             return null;
         }
@@ -150,7 +150,7 @@ public class DefaultProjectHelper implements ProjectHelper {
     }
 
     public MavenProject getCurrentProject() {
-        MavenSession session = MavenSessionTool.getSession(mavenSession);
+        MavenSession session = mavenSession.get();
         if (session == null) {
             return null;
         }

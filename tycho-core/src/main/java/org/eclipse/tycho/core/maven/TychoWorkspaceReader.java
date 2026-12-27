@@ -37,7 +37,6 @@ import org.eclipse.tycho.DependencyArtifacts;
 import org.eclipse.tycho.ReactorProject;
 import org.eclipse.tycho.TychoConstants;
 import org.eclipse.tycho.core.osgitools.DefaultReactorProject;
-import org.eclipse.tycho.helper.MavenSessionTool;
 
 @Named("TychoWorkspaceReader")
 @Singleton
@@ -137,7 +136,7 @@ public class TychoWorkspaceReader implements MavenWorkspaceReader {
             return cachedFile;
         }
 
-        final MavenSession session = MavenSessionTool.getSession(mavenSession);
+        final MavenSession session = mavenSession.get();
 
         if (session != null) {
             final MavenProject currentProject = session.getCurrentProject();

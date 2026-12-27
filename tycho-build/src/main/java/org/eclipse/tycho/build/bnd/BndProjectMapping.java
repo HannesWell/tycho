@@ -35,7 +35,6 @@ import org.eclipse.aether.repository.RemoteRepository;
 import org.eclipse.tycho.TychoConstants;
 import org.eclipse.tycho.bndlib.JdtProjectBuilder;
 import org.eclipse.tycho.bndlib.MavenCentralUrl;
-import org.eclipse.tycho.helper.MavenSessionTool;
 import org.eclipse.tycho.pomless.AbstractTychoMapping;
 import org.eclipse.tycho.pomless.NoParentPomFound;
 import org.eclipse.tycho.pomless.ParentModel;
@@ -206,7 +205,7 @@ public class BndProjectMapping extends AbstractTychoMapping {
 	}
 
 	private void setMavenCentralUrl(Workspace workspace) {
-		MavenSession session = MavenSessionTool.getSession(mavenSession);
+		MavenSession session = mavenSession.get();
 		if (workspace == null || session == null || session.getUserProperties().containsKey(MavenCentralUrl.PROPERTY)) {
 			// an explicit -Dmaven.central.url is already visible to bnd as a system property
 			return;

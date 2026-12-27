@@ -25,7 +25,6 @@ import org.apache.maven.execution.MavenSession;
 import org.apache.maven.project.MavenProject;
 import org.codehaus.plexus.logging.Logger;
 import org.eclipse.tycho.core.shared.MavenLogger;
-import org.eclipse.tycho.helper.MavenSessionTool;
 
 /**
  * A logger that filters duplicate messages from the output, each message is only printed once
@@ -55,7 +54,7 @@ public class FilteringMavenLogger implements MavenLogger {
         if (mavenSession == null) {
             return true;
         }
-        MavenSession session = MavenSessionTool.getSession(mavenSession);
+        MavenSession session = mavenSession.get();
         if (session == null) {
             return true;
         }

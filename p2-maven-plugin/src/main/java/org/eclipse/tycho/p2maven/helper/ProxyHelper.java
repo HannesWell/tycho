@@ -29,7 +29,6 @@ import org.eclipse.aether.RepositorySystemSession;
 import org.eclipse.aether.repository.Authentication;
 import org.eclipse.aether.repository.AuthenticationContext;
 import org.eclipse.aether.repository.RemoteRepository;
-import org.eclipse.tycho.helper.MavenSessionTool;
 import org.eclipse.tycho.p2maven.repository.P2ArtifactRepositoryLayout;
 
 @Named
@@ -43,7 +42,7 @@ public class ProxyHelper {
 
 	@Inject
 	public ProxyHelper(Provider<MavenSession> mavenSession) {
-		MavenSession session = MavenSessionTool.getSession(mavenSession);
+		MavenSession session = mavenSession.get();
 		if (session != null) {
 			repositorySession = session.getRepositorySession();
 		}

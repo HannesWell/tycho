@@ -45,7 +45,6 @@ import org.eclipse.aether.RepositorySystemSession;
 import org.eclipse.aether.repository.RemoteRepository;
 import org.eclipse.tycho.MavenRepositoryLocation;
 import org.eclipse.tycho.MavenRepositorySettings;
-import org.eclipse.tycho.helper.MavenSessionTool;
 import org.eclipse.tycho.p2maven.helper.SettingsDecrypterHelper;
 
 @Named
@@ -183,7 +182,7 @@ public class DefaultMavenRepositorySettings implements MavenRepositorySettings {
 
 	@Inject
 	public DefaultMavenRepositorySettings(Provider<MavenSession> mavenSession) {
-		MavenSession session = MavenSessionTool.getSession(mavenSession);
+		MavenSession session = mavenSession.get();
 		if (session != null) {
 			settings = session.getSettings();
 			mirrors = session.getRequest().getMirrors();
