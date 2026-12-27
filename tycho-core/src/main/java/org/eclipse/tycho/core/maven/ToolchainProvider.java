@@ -22,7 +22,6 @@ import javax.inject.Named;
 
 import org.apache.maven.SessionScoped;
 import org.apache.maven.execution.MavenSession;
-import org.apache.maven.plugin.LegacySupport;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.toolchain.MisconfiguredToolchainException;
 import org.apache.maven.toolchain.Toolchain;
@@ -47,9 +46,6 @@ public class ToolchainProvider {
 
     @Inject
     ToolchainManager toolchainManager;
-
-    @Inject
-    LegacySupport legacySupport;
 
     @Inject
     Logger logger;
@@ -118,10 +114,6 @@ public class ToolchainProvider {
     }
 
     private MavenSession getMavenSession() {
-        MavenSession session = legacySupport.getSession();
-        if (session != null) {
-            return session;
-        }
         return mavenSession;
     }
 

@@ -35,10 +35,10 @@ import java.util.stream.Stream;
 
 import javax.inject.Inject;
 import javax.inject.Named;
+import javax.inject.Provider;
 import javax.inject.Singleton;
 
 import org.apache.maven.execution.MavenSession;
-import org.apache.maven.plugin.LegacySupport;
 import org.apache.maven.project.MavenProject;
 import org.codehaus.plexus.logging.Logger;
 import org.eclipse.tycho.IRepositoryIdManager;
@@ -68,7 +68,7 @@ public class MavenAuthenticator extends Authenticator {
 	private static final Map<URI, List<URI>> repositoryChain = new ConcurrentHashMap<>();
 
 	@Inject
-	LegacySupport legacySupport;
+	Provider<MavenSession> mavenSession;
 
 	@Inject
 	ProxyHelper proxyHelper;
@@ -206,7 +206,7 @@ public class MavenAuthenticator extends Authenticator {
 
 	private synchronized List<MavenRepositoryLocation> getRepositoryLocations() {
 		if (repositoryLocations == null) {
-			MavenSession session = legacySupport.getSession();
+			MavenSession session = mavenSession.get();
 			if (session == null) {
 				return List.of();
 			} else {

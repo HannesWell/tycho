@@ -27,13 +27,13 @@ import java.util.stream.Stream;
 
 import javax.inject.Inject;
 import javax.inject.Named;
+import javax.inject.Provider;
 import javax.inject.Singleton;
 
 import org.apache.maven.artifact.handler.ArtifactHandler;
 import org.apache.maven.artifact.handler.manager.ArtifactHandlerManager;
 import org.apache.maven.execution.MavenExecutionRequest;
 import org.apache.maven.execution.MavenSession;
-import org.apache.maven.plugin.LegacySupport;
 import org.apache.maven.project.MavenProject;
 import org.eclipse.tycho.MavenRepositoryLocation;
 import org.eclipse.tycho.ReactorProject;
@@ -50,7 +50,7 @@ public class DefaultMavenContext implements MavenContext {
     @Inject
     ArtifactHandlerManager artifactHandlerManager;
     @Inject
-    LegacySupport legacySupport;
+    Provider<MavenSession> mavenSession;
 
     @Inject
     @Named(FilteringMavenLogger.HINT)
@@ -155,11 +155,11 @@ public class DefaultMavenContext implements MavenContext {
     }
 
     private Optional<MavenSession> getSession() {
-        if (legacySupport == null) {
+        if (mavenSession == null) {
             mavenLogger.warn("Legacy support not available");
             return Optional.empty();
         }
-        MavenSession session = legacySupport.getSession();
+        MavenSession session = mavenSession.get();
         if (session == null) {
             if (mavenLogger.isDebugEnabled()) {
                 Thread.dumpStack();

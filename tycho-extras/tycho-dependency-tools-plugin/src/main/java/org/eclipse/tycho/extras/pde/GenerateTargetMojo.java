@@ -28,7 +28,6 @@ import javax.inject.Inject;
 
 import org.apache.maven.execution.MavenSession;
 import org.apache.maven.plugin.AbstractMojo;
-import org.apache.maven.plugin.LegacySupport;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugin.MojoFailureException;
 import org.apache.maven.plugin.logging.Log;
@@ -65,9 +64,6 @@ public class GenerateTargetMojo extends AbstractMojo {
     private MavenProject mavenProject;
 
     @Inject
-    private LegacySupport legacySupport;
-
-    @Inject
     private P2RepositoryManager repositoryManager;
 
     @Parameter(property = "generateTargetFile", defaultValue = "${project.build.directory}/generate.target", required = true)
@@ -79,11 +75,9 @@ public class GenerateTargetMojo extends AbstractMojo {
         log.info("Scan reactor for dependencies...");
         List<MavenProject> projects = mavenSession.getProjects();
         List<IInstallableUnit> reactorDependencies = projects.stream().parallel().unordered().flatMap(project -> {
-            MavenSession old = legacySupport.getSession();
-            MavenSession clone = mavenSession.clone();
+            MavenProject old = mavenSession.getCurrentProject();
             try {
-                clone.setCurrentProject(project);
-                legacySupport.setSession(clone);
+                mavenSession.setCurrentProject(project);
                 return projectManager.getDependencyArtifacts(project).map(DependencyArtifacts::getNonReactorUnits)
                         .stream().flatMap(Collection::stream).filter(iu -> {
                             if (iu.getId().endsWith(".source")) {
@@ -95,8 +89,7 @@ public class GenerateTargetMojo extends AbstractMojo {
                             return true;
                         });
             } finally {
-                legacySupport.setSession(old);
-                clone.setCurrentProject(null);
+                mavenSession.setCurrentProject(old);
             }
         }).distinct().toList();
         List<String> repoList = projects.stream().flatMap(project -> {

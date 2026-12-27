@@ -22,13 +22,13 @@ import java.util.Properties;
 
 import javax.inject.Inject;
 import javax.inject.Named;
+import javax.inject.Provider;
 import javax.inject.Singleton;
 
 import org.apache.maven.execution.MavenSession;
 import org.apache.maven.model.Build;
 import org.apache.maven.model.Model;
 import org.apache.maven.model.Plugin;
-import org.apache.maven.plugin.LegacySupport;
 import org.eclipse.aether.RepositorySystemSession;
 import org.eclipse.aether.repository.MirrorSelector;
 import org.eclipse.aether.repository.RemoteRepository;
@@ -51,7 +51,7 @@ public class BndProjectMapping extends AbstractTychoMapping {
 	private static final String TYCHO_BND_PLUGIN = "tycho-bnd-plugin";
 
 	@Inject
-	private LegacySupport legacySupport;
+	private Provider<MavenSession> mavenSession;
 
 	@Override
 	public float getPriority() {
@@ -205,7 +205,7 @@ public class BndProjectMapping extends AbstractTychoMapping {
 	}
 
 	private void setMavenCentralUrl(Workspace workspace) {
-		MavenSession session = legacySupport.getSession();
+		MavenSession session = mavenSession.get();
 		if (workspace == null || session == null || session.getUserProperties().containsKey(MavenCentralUrl.PROPERTY)) {
 			// an explicit -Dmaven.central.url is already visible to bnd as a system property
 			return;

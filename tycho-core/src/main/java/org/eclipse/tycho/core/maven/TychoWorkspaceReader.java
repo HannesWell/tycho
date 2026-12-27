@@ -18,12 +18,12 @@ import java.util.List;
 
 import javax.inject.Inject;
 import javax.inject.Named;
+import javax.inject.Provider;
 import javax.inject.Singleton;
 
 import org.apache.maven.execution.MavenSession;
 import org.apache.maven.model.Model;
 import org.apache.maven.model.io.ModelWriter;
-import org.apache.maven.plugin.LegacySupport;
 import org.apache.maven.project.MavenProject;
 import org.apache.maven.repository.internal.MavenWorkspaceReader;
 import org.codehaus.plexus.logging.Logger;
@@ -44,7 +44,7 @@ public class TychoWorkspaceReader implements MavenWorkspaceReader {
     private final WorkspaceRepository repository;
 
     @Inject
-    private LegacySupport legacySupport;
+    private Provider<MavenSession> mavenSession;
 
     @Inject
     private Logger logger;
@@ -136,7 +136,7 @@ public class TychoWorkspaceReader implements MavenWorkspaceReader {
             return cachedFile;
         }
 
-        final MavenSession session = legacySupport.getSession();
+        final MavenSession session = mavenSession.get();
 
         if (session != null) {
             final MavenProject currentProject = session.getCurrentProject();
@@ -175,7 +175,7 @@ public class TychoWorkspaceReader implements MavenWorkspaceReader {
     }
 
     private File getFileForArtifact(final Artifact artifact) {
-        final RepositorySystemSession repositorySession = legacySupport.getRepositorySession();
+        final RepositorySystemSession repositorySession = mavenSession.get().getRepositorySession();
         final LocalRepository localRepository = repositorySession.getLocalRepository();
         final File basedir = localRepository.getBasedir();
         final String repositoryPath = "p2/osgi/bundle/" + artifact.getArtifactId() + "/" + artifact.getVersion() + "/"

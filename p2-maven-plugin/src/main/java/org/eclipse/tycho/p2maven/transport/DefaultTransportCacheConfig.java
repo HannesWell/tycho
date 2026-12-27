@@ -16,10 +16,10 @@ import java.io.File;
 
 import javax.inject.Inject;
 import javax.inject.Named;
+import javax.inject.Provider;
 import javax.inject.Singleton;
 
 import org.apache.maven.execution.MavenSession;
-import org.apache.maven.plugin.LegacySupport;
 import org.eclipse.aether.transfer.TransferListener;
 import org.eclipse.tycho.TychoConstants;
 
@@ -36,9 +36,9 @@ public class DefaultTransportCacheConfig implements TransportCacheConfig {
 	private File cacheLocation;
 
 	@Inject
-	public DefaultTransportCacheConfig(LegacySupport legacySupport) {
+	public DefaultTransportCacheConfig(Provider<MavenSession> mavenSession) {
 		File repoDir;
-		MavenSession session = legacySupport.getSession();
+		MavenSession session = mavenSession.get();
 		if (session == null) {
 			repoDir = TychoConstants.DEFAULT_USER_LOCALREPOSITORY;
 			offline = false;

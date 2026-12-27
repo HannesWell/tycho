@@ -26,6 +26,7 @@ import java.util.stream.Stream;
 
 import javax.inject.Inject;
 import javax.inject.Named;
+import javax.inject.Provider;
 import javax.inject.Singleton;
 
 import org.apache.maven.RepositoryUtils;
@@ -34,7 +35,6 @@ import org.apache.maven.artifact.repository.ArtifactRepositoryPolicy;
 import org.apache.maven.artifact.repository.MavenArtifactRepository;
 import org.apache.maven.artifact.repository.layout.ArtifactRepositoryLayout;
 import org.apache.maven.execution.MavenSession;
-import org.apache.maven.plugin.LegacySupport;
 import org.apache.maven.settings.Mirror;
 import org.apache.maven.settings.Server;
 import org.apache.maven.settings.Settings;
@@ -181,8 +181,8 @@ public class DefaultMavenRepositorySettings implements MavenRepositorySettings {
 	}
 
 	@Inject
-	public DefaultMavenRepositorySettings(LegacySupport legacySupport) {
-		MavenSession session = legacySupport.getSession();
+	public DefaultMavenRepositorySettings(Provider<MavenSession> mavenSession) {
+		MavenSession session = mavenSession.get();
 		if (session != null) {
 			settings = session.getSettings();
 			mirrors = session.getRequest().getMirrors();

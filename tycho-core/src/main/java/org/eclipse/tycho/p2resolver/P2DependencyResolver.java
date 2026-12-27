@@ -36,10 +36,10 @@ import java.util.function.Supplier;
 
 import javax.inject.Inject;
 import javax.inject.Named;
+import javax.inject.Provider;
 
 import org.apache.maven.artifact.repository.ArtifactRepository;
 import org.apache.maven.execution.MavenSession;
-import org.apache.maven.plugin.LegacySupport;
 import org.apache.maven.project.MavenProject;
 import org.codehaus.plexus.logging.Logger;
 import org.eclipse.aether.resolution.ArtifactResolutionException;
@@ -111,7 +111,7 @@ public class P2DependencyResolver implements DependencyResolver {
     private PluginRealmHelper pluginRealmHelper;
 
     @Inject
-    private LegacySupport context;
+    private Provider<MavenSession> mavenSession;
 
     @Inject
     private P2ResolverFactory resolverFactory;
@@ -424,7 +424,7 @@ public class P2DependencyResolver implements DependencyResolver {
         MavenDependencyDescriptor result = resolverFactory.resolveDependencyDescriptor(descriptor);
         if (MavenDependencyInjector.isValidMavenDescriptor(result)) {
             try {
-                dependenciesResolver.resolveArtifact(project, context.getSession(), result.getGroupId(),
+                dependenciesResolver.resolveArtifact(project, mavenSession.get(), result.getGroupId(),
                         result.getArtifactId(), result.getVersion());
             } catch (ArtifactResolutionException e) {
                 logger.warn("Mapping P2 > Maven Coordinates failed: " + e.getMessage());

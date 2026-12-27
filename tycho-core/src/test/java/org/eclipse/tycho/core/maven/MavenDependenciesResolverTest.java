@@ -29,7 +29,6 @@ import org.apache.maven.execution.DefaultMavenExecutionResult;
 import org.apache.maven.execution.MavenExecutionRequest;
 import org.apache.maven.execution.MavenExecutionRequestPopulationException;
 import org.apache.maven.execution.MavenSession;
-import org.apache.maven.plugin.LegacySupport;
 import org.apache.maven.project.MavenProject;
 import org.apache.maven.repository.internal.MavenRepositorySystemUtils;
 import org.apache.maven.settings.Mirror;
@@ -39,6 +38,7 @@ import org.apache.maven.settings.building.SettingsBuilder;
 import org.codehaus.plexus.PlexusContainer;
 import org.codehaus.plexus.PlexusContainerException;
 import org.codehaus.plexus.component.repository.exception.ComponentLookupException;
+import org.codehaus.plexus.testing.PlexusTest;
 import org.eclipse.aether.DefaultRepositorySystemSession;
 import org.eclipse.aether.RepositorySystem;
 import org.eclipse.aether.RepositorySystemSession;
@@ -47,7 +47,6 @@ import org.eclipse.tycho.MavenArtifactRepositoryReference;
 import org.eclipse.tycho.core.DependencyResolutionException;
 import org.eclipse.tycho.core.MavenDependenciesResolver;
 import org.eclipse.tycho.osgi.configuration.MavenDependenciesResolverConfigurer;
-import org.codehaus.plexus.testing.PlexusTest;
 import org.junit.jupiter.api.Test;
 
 @PlexusTest
@@ -86,7 +85,7 @@ public class MavenDependenciesResolverTest {
                 new DefaultMavenExecutionResult());
         session.setCurrentProject(new MavenProject());
         
-        container.lookup(LegacySupport.class).setSession(session);
+        container.addComponent(session, MavenSession.class, null);
         MavenDependenciesResolverConfigurer resolver = (MavenDependenciesResolverConfigurer) container
                 .lookup(MavenDependenciesResolver.class);
         

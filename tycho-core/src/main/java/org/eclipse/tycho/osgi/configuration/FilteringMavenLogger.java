@@ -18,10 +18,10 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import javax.inject.Inject;
 import javax.inject.Named;
+import javax.inject.Provider;
 import javax.inject.Singleton;
 
 import org.apache.maven.execution.MavenSession;
-import org.apache.maven.plugin.LegacySupport;
 import org.apache.maven.project.MavenProject;
 import org.codehaus.plexus.logging.Logger;
 import org.eclipse.tycho.core.shared.MavenLogger;
@@ -36,7 +36,7 @@ public class FilteringMavenLogger implements MavenLogger {
     static final String HINT = "filtering";
 
     @Inject
-    private LegacySupport legacySupport;
+    private Provider<MavenSession> mavenSession;
 
     @Inject
     private Logger logger;
@@ -51,10 +51,10 @@ public class FilteringMavenLogger implements MavenLogger {
     }
 
     private boolean mustLog(String message, Throwable cause, int type) {
-        if (legacySupport == null) {
+        if (mavenSession == null) {
             return true;
         }
-        MavenSession session = legacySupport.getSession();
+        MavenSession session = mavenSession.get();
         if (session == null) {
             return true;
         }

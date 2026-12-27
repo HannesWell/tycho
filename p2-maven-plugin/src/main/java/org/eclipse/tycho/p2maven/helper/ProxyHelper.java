@@ -21,10 +21,10 @@ import java.net.URI;
 
 import javax.inject.Inject;
 import javax.inject.Named;
+import javax.inject.Provider;
 import javax.inject.Singleton;
 
 import org.apache.maven.execution.MavenSession;
-import org.apache.maven.plugin.LegacySupport;
 import org.eclipse.aether.RepositorySystemSession;
 import org.eclipse.aether.repository.Authentication;
 import org.eclipse.aether.repository.AuthenticationContext;
@@ -41,8 +41,8 @@ public class ProxyHelper {
 	private RepositorySystemSession repositorySession;
 
 	@Inject
-	public ProxyHelper(LegacySupport context) {
-		MavenSession session = context.getSession();
+	public ProxyHelper(Provider<MavenSession> mavenSession) {
+		MavenSession session = mavenSession.get();
 		if (session != null) {
 			repositorySession = session.getRepositorySession();
 		}

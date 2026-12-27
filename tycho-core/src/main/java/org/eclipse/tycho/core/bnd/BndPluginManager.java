@@ -16,10 +16,10 @@ import java.util.Map;
 
 import javax.inject.Inject;
 import javax.inject.Named;
+import javax.inject.Provider;
 import javax.inject.Singleton;
 
 import org.apache.maven.execution.MavenSession;
-import org.apache.maven.plugin.LegacySupport;
 import org.eclipse.aether.RepositorySystemSession;
 import org.eclipse.aether.repository.MirrorSelector;
 import org.eclipse.aether.repository.RemoteRepository;
@@ -39,7 +39,7 @@ public class BndPluginManager {
     private Map<String, RepositoryPlugin> repositoryPlugins;
 
     @Inject
-    private LegacySupport legacySupport;
+    private Provider<MavenSession> mavenSession;
 
     public void setupWorkspace(Workspace ws) {
         setMavenCentralUrl(ws);
@@ -48,7 +48,7 @@ public class BndPluginManager {
     }
 
     private void setMavenCentralUrl(Workspace ws) {
-        MavenSession session = legacySupport.getSession();
+        MavenSession session = mavenSession.get();
         if (session == null || session.getUserProperties().containsKey(MavenCentralUrl.PROPERTY)) {
             // an explicit -Dmaven.central.url is already visible to bnd as a system property
             return;
@@ -60,9 +60,9 @@ public class BndPluginManager {
         if (repositorySession != null) {
             MirrorSelector mirrorSelector = repositorySession.getMirrorSelector();
             if (mirrorSelector != null) {
-                RemoteRepository mirror = mirrorSelector.getMirror(
-                        new RemoteRepository.Builder(MavenCentralUrl.REPOSITORY_ID, "default", MavenCentralUrl.DEFAULT_URL)
-                                .build());
+                RemoteRepository mirror = mirrorSelector
+                        .getMirror(new RemoteRepository.Builder(MavenCentralUrl.REPOSITORY_ID, "default",
+                                MavenCentralUrl.DEFAULT_URL).build());
                 if (mirror != null) {
                     return mirror.getUrl();
                 }

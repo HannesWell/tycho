@@ -22,12 +22,12 @@ import java.util.Objects;
 import java.util.stream.Stream;
 
 import javax.inject.Inject;
+import javax.inject.Provider;
 
 import org.apache.maven.artifact.Artifact;
 import org.apache.maven.artifact.ArtifactUtils;
 import org.apache.maven.execution.MavenSession;
 import org.apache.maven.model.Dependency;
-import org.apache.maven.plugin.LegacySupport;
 import org.apache.maven.project.MavenProject;
 import org.codehaus.plexus.logging.Logger;
 import org.eclipse.aether.collection.DependencyCollectionException;
@@ -61,7 +61,7 @@ public abstract class AbstractTychoProject implements TychoProject {
     @Inject
     protected MavenDependenciesResolver projectDependenciesResolver;
     @Inject
-    protected LegacySupport legacySupport;
+    protected Provider<MavenSession> mavenSession;
 
     @Inject
     protected TychoProjectManager projectManager;
@@ -281,7 +281,7 @@ public abstract class AbstractTychoProject implements TychoProject {
     protected MavenSession getMavenSession(ReactorProject reactorProject) {
         MavenSession mavenSession = (MavenSession) reactorProject.getContextValue(CTX_MAVEN_SESSION);
         if (mavenSession == null) {
-            return Objects.requireNonNull(legacySupport.getSession(),
+            return Objects.requireNonNull(this.mavenSession.get(),
                     "Project not setup correctly, neither context nor adaption works here!");
         }
         return mavenSession;

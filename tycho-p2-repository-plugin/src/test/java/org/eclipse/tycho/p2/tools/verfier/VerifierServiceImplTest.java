@@ -28,18 +28,19 @@ import javax.inject.Inject;
 
 import org.codehaus.plexus.logging.AbstractLogger;
 import org.codehaus.plexus.logging.Logger;
-import org.codehaus.plexus.testing.PlexusTest;
 import org.eclipse.tycho.BuildOutputDirectory;
 import org.eclipse.tycho.core.VerifierService;
 import org.eclipse.tycho.core.VerifierServiceImpl;
 import org.eclipse.tycho.p2.tools.FacadeException;
 import org.eclipse.tycho.p2.tools.RepositoryReferences;
+import org.eclipse.tycho.test.util.TychoPlexusExtension;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 
-@PlexusTest
+@ExtendWith(TychoPlexusExtension.class)
 public class VerifierServiceImplTest {
 
     private ErrorStoreMemoryLog logger;
