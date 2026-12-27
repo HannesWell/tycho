@@ -13,9 +13,6 @@ import javax.inject.Provider;
 
 import org.apache.maven.execution.MavenSession;
 
-import com.google.inject.OutOfScopeException;
-import com.google.inject.ProvisionException;
-
 public class MavenSessionTool {
 
     private MavenSessionTool() {
@@ -28,7 +25,8 @@ public class MavenSessionTool {
     public static MavenSession getSession(Provider<MavenSession> sessionProvider) {
         try {
             return sessionProvider.get();
-        } catch (ProvisionException | OutOfScopeException e) {
+        } catch (RuntimeException e) {
+            // Outside of the session scope. Don't catch Guice types here, they are not visible to extension realms.
             return null;
         }
     }
