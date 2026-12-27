@@ -1,0 +1,11 @@
+FILE-LAST_UPDATED=1798385093765
+HTTP_RESPONSE_CODE=301
+\:status=301
+cache-control=private, max-age\=8m, no-transform
+content-length=0
+content-security-policy=frame-ancestors 'self'
+content-type=text/html; charset\=UTF-8
+date=Sun, 27 Dec 2026 15\:25\:25 GMT
+location=https\://archive.eclipse.org/eclipse/updates/4.33/R-4.33-202409030240/content.jar
+server=nginx
+strict-transport-security=max-age\=63072000; includeSubDomains; preload

@@ -42,6 +42,7 @@ import org.eclipse.tycho.core.TychoProjectManager;
 import org.eclipse.tycho.core.maven.TychoReactorReader;
 import org.eclipse.tycho.core.osgitools.DefaultReactorProject;
 import org.eclipse.tycho.core.resolver.target.ArtifactTypeHelper;
+import org.eclipse.tycho.helper.MavenSessionTool;
 import org.eclipse.tycho.p2maven.repository.P2RepositoryManager;
 import org.eclipse.tycho.targetplatform.TargetDefinition.InstallableUnitLocation;
 import org.eclipse.tycho.targetplatform.TargetDefinition.Location;
@@ -218,7 +219,7 @@ public class TychoModelConverter extends DefaultModelConverter {
 	 *         hosted on any known repository.
 	 */
 	private final String getRepositoryLocation(IArtifactKey p2artifactKey, boolean isReactorProject) {
-		MavenSession currentSession = mavenSession.get();
+		MavenSession currentSession = MavenSessionTool.getSession(mavenSession);
 		if (currentSession == null) {
 			LOG.error("Maven session couldn't be found.");
 			return null;

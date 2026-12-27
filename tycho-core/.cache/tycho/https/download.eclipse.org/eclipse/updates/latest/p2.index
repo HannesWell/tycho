@@ -1,0 +1,4 @@
+#Wed Dec 09 10:04:29 UTC 2026
+artifact.repository.factory.order=compositeArtifacts.xml,\!
+metadata.repository.factory.order=compositeContent.xml,\!
+version=1

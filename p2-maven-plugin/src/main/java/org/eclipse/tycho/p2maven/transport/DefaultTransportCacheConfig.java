@@ -22,6 +22,7 @@ import javax.inject.Singleton;
 import org.apache.maven.execution.MavenSession;
 import org.eclipse.aether.transfer.TransferListener;
 import org.eclipse.tycho.TychoConstants;
+import org.eclipse.tycho.helper.MavenSessionTool;
 
 @Named
 @Singleton
@@ -38,7 +39,7 @@ public class DefaultTransportCacheConfig implements TransportCacheConfig {
 	@Inject
 	public DefaultTransportCacheConfig(Provider<MavenSession> mavenSession) {
 		File repoDir;
-		MavenSession session = mavenSession.get();
+		MavenSession session = MavenSessionTool.getSession(mavenSession);
 		if (session == null) {
 			repoDir = TychoConstants.DEFAULT_USER_LOCALREPOSITORY;
 			offline = false;

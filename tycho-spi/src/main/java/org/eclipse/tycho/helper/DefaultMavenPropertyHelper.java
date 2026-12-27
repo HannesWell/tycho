@@ -64,7 +64,7 @@ public class DefaultMavenPropertyHelper implements MavenPropertyHelper {
      * @return the value according to the described search order
      */
     public String getGlobalProperty(String key, String defaultValue) {
-        MavenSession mavenSession = this.mavenSession.get();
+        MavenSession mavenSession = MavenSessionTool.getSession(this.mavenSession);
         if (mavenSession != null) {
             // Check user properties first ...
             Properties userProperties = mavenSession.getUserProperties();

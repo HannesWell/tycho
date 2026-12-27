@@ -41,6 +41,7 @@ import org.eclipse.tycho.TychoConstants;
 import org.eclipse.tycho.core.osgitools.DefaultReactorProject;
 import org.eclipse.tycho.core.shared.MavenContext;
 import org.eclipse.tycho.core.shared.MavenLogger;
+import org.eclipse.tycho.helper.MavenSessionTool;
 import org.eclipse.tycho.p2maven.repository.P2ArtifactRepositoryLayout;
 
 @Named
@@ -159,7 +160,7 @@ public class DefaultMavenContext implements MavenContext {
             mavenLogger.warn("Legacy support not available");
             return Optional.empty();
         }
-        MavenSession session = mavenSession.get();
+        MavenSession session = MavenSessionTool.getSession(mavenSession);
         if (session == null) {
             if (mavenLogger.isDebugEnabled()) {
                 Thread.dumpStack();

@@ -24,6 +24,7 @@ import java.util.Map;
 
 import javax.inject.Inject;
 import javax.inject.Named;
+import javax.inject.Provider;
 import javax.inject.Singleton;
 
 import org.apache.maven.RepositoryUtils;
@@ -40,6 +41,7 @@ import org.eclipse.aether.resolution.ArtifactResolutionException;
 import org.eclipse.aether.resolution.ArtifactResult;
 import org.eclipse.sisu.equinox.embedder.EmbeddedEquinox;
 import org.eclipse.sisu.equinox.embedder.EquinoxLifecycleListener;
+import org.eclipse.tycho.helper.MavenSessionTool;
 import org.osgi.service.url.AbstractURLStreamHandlerService;
 import org.osgi.service.url.URLConstants;
 import org.osgi.service.url.URLStreamHandlerService;
@@ -58,11 +60,11 @@ public class MavenURLStreamHandlerService extends AbstractURLStreamHandlerServic
 	@Inject
 	private Logger logger;
 
-
 	@Inject
 	private RepositorySystem repositorySystem;
+
 	@Inject
-	private MavenSession mavenSession;
+	private Provider<MavenSession> mavenSession;
 
 	@Inject
 	private ArtifactHandlerManager artifactHandlerManager;
@@ -75,8 +77,10 @@ public class MavenURLStreamHandlerService extends AbstractURLStreamHandlerServic
 
 	@Override
 	public URLConnection openConnection(URL url) throws IOException {
-		MavenSession session = mavenSession;
-		// FIXME: Check this again
+		MavenSession session = MavenSessionTool.getSession(mavenSession);
+		if (session == null) {
+			throw new IOException("Can't open " + url + " outside of a Maven build");
+		}
 		return new MavenURLConnection(url, session, repositorySystem, artifactHandlerManager, logger);
 	}
 

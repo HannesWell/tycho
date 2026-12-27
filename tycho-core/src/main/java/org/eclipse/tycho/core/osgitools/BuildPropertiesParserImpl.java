@@ -39,6 +39,7 @@ import org.eclipse.tycho.Interpolator;
 import org.eclipse.tycho.ReactorProject;
 import org.eclipse.tycho.core.BuildPropertiesImpl;
 import org.eclipse.tycho.core.maven.TychoInterpolator;
+import org.eclipse.tycho.helper.MavenSessionTool;
 
 @Named
 @Singleton
@@ -54,7 +55,7 @@ public class BuildPropertiesParserImpl implements BuildPropertiesParser {
         MavenProject mavenProject = project.adapt(MavenProject.class);
         return get(project.getBasedir(), () -> {
             if (mavenProject != null) {
-                MavenSession session = mavenSession.get();
+                MavenSession session = MavenSessionTool.getSession(mavenSession);
                 if (session != null) {
                     return new TychoInterpolator(session, mavenProject);
                 }
@@ -67,7 +68,7 @@ public class BuildPropertiesParserImpl implements BuildPropertiesParser {
     public BuildProperties parse(File baseDir, Interpolator interpolator) {
         if (interpolator == null) {
             return get(baseDir, () -> {
-                MavenSession session = mavenSession.get();
+                MavenSession session = MavenSessionTool.getSession(mavenSession);
                 if (session != null) {
                     MavenProject currentProject = session.getCurrentProject();
                     if (currentProject != null) {

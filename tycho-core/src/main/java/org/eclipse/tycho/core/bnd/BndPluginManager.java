@@ -24,6 +24,7 @@ import org.eclipse.aether.RepositorySystemSession;
 import org.eclipse.aether.repository.MirrorSelector;
 import org.eclipse.aether.repository.RemoteRepository;
 import org.eclipse.tycho.bndlib.MavenCentralUrl;
+import org.eclipse.tycho.helper.MavenSessionTool;
 
 import aQute.bnd.build.Workspace;
 import aQute.bnd.service.RepositoryPlugin;
@@ -48,7 +49,7 @@ public class BndPluginManager {
     }
 
     private void setMavenCentralUrl(Workspace ws) {
-        MavenSession session = mavenSession.get();
+        MavenSession session = MavenSessionTool.getSession(mavenSession);
         if (session == null || session.getUserProperties().containsKey(MavenCentralUrl.PROPERTY)) {
             // an explicit -Dmaven.central.url is already visible to bnd as a system property
             return;

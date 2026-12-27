@@ -45,6 +45,7 @@ import org.eclipse.tycho.TychoConstants;
 import org.eclipse.tycho.core.DependencyResolver;
 import org.eclipse.tycho.core.osgitools.DefaultReactorProject;
 import org.eclipse.tycho.core.resolver.target.SupplierMetadataRepository;
+import org.eclipse.tycho.helper.MavenSessionTool;
 import org.eclipse.tycho.p2.repository.GAV;
 import org.eclipse.tycho.p2.repository.PublishingRepository;
 import org.eclipse.tycho.p2.target.facade.PomDependencyCollector;
@@ -77,7 +78,7 @@ public class DefaultTargetPlatformService implements TargetPlatformService {
 
     @Override
     public Optional<TargetPlatform> getTargetPlatform() throws DependencyResolutionException {
-        MavenSession session = mavenSession.get();
+        MavenSession session = MavenSessionTool.getSession(mavenSession);
         if (session == null) {
             return Optional.empty();
         }
